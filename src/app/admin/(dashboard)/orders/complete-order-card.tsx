@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { WooOrder } from "@/lib/woocommerce/types";
 import { DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase } from "./order-parts";
+import { SLIP_LOGO_DATA_URL } from "./slip-logo";
 
 const WP_ADMIN_URL = "https://api.stevehattfishmongers.co.uk/wp-admin";
 
@@ -118,8 +119,7 @@ export default function CompleteOrderCard({ order }: Props) {
 <body>
   <button class="no-print" onclick="window.print()">Print / Save as PDF</button>
   <div class="header">
-    <img class="logo-img" src="https://stevehattfishmongers.co.uk/logo-email.png" alt="Steve Hatt Fishmongers" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
-    <div class="logo-text" style="display:none;">Steve Hatt Fishmongers</div>
+    <img class="logo-img" src="${SLIP_LOGO_DATA_URL}" alt="Steve Hatt Fishmongers" />
     <div class="tagline">Est. 1895</div>
     <div class="address">88-89 Essex Road, Islington, London N1 8LU</div>
     <div class="address">Tel: 020 7226 3963</div>
@@ -203,15 +203,28 @@ export default function CompleteOrderCard({ order }: Props) {
 </html>
     `;
 
-    // Use iframe to avoid popup blockers
+    // Use iframe to avoid popup blockers. Print once the logo image has loaded so it shows.
     const iframe = document.createElement("iframe");
     iframe.style.display = "none";
     document.body.appendChild(iframe);
-    iframe.contentDocument?.write(html);
-    iframe.contentDocument?.close();
-    iframe.contentWindow?.focus();
-    iframe.contentWindow?.print();
-    setTimeout(() => document.body.removeChild(iframe), 1000);
+    const doc = iframe.contentDocument;
+    const win = iframe.contentWindow;
+    if (!doc || !win) return;
+    doc.open();
+    doc.write(html);
+    doc.close();
+    const img = doc.querySelector("img");
+    const doPrint = () => {
+      win.focus();
+      win.print();
+      setTimeout(() => iframe.remove(), 1000);
+    };
+    if (img && !img.complete) {
+      img.addEventListener("load", doPrint, { once: true });
+      img.addEventListener("error", doPrint, { once: true });
+    } else {
+      doPrint();
+    }
   }
 
   return (

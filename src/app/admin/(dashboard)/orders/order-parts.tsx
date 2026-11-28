@@ -29,7 +29,7 @@ export function OrderTile({ children, tone = "normal", className = "" }: { child
   return (
     <div
       className={`flex h-full flex-col overflow-hidden border bg-white shadow-sm ${tone === "alert" ? "border-red-300" : "border-border"} ${className}`}
-      style={{ borderRadius: "10px", minWidth: "280px", maxWidth: "360px" }}
+      style={{ borderRadius: "10px" }}
     >
       {children}
     </div>
