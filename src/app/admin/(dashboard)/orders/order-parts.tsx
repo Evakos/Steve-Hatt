@@ -1,4 +1,4 @@
-import { Snowflake, Store, Truck } from "lucide-react";
+import { Snowflake, Store, Truck, MapPin } from "lucide-react";
 import type { ReactNode } from "react";
 import type { WooOrder } from "@/lib/woocommerce/types";
 
@@ -29,7 +29,7 @@ export function OrderTile({ children, tone = "normal", className = "" }: { child
   return (
     <div
       className={`flex h-full flex-col overflow-hidden border bg-white shadow-sm ${tone === "alert" ? "border-red-300" : "border-border"} ${className}`}
-      style={{ borderRadius: "12px" }}
+      style={{ borderRadius: "10px", minWidth: "280px", maxWidth: "360px" }}
     >
       {children}
     </div>
@@ -46,22 +46,22 @@ export function OrderTop({ order }: { order: WooOrder }) {
   return (
     <>
       <div
-        className={`flex items-center justify-between gap-2 px-3.5 py-2 text-white ${isChristmas ? "bg-[#1f7a4d]" : isDelivery ? "bg-lobster" : "bg-[#2a5f8f]"}`}
+        className={`flex items-center justify-between gap-2 px-3 py-1.5 text-white ${isChristmas ? "bg-[#1f7a4d]" : isDelivery ? "bg-lobster" : "bg-[#2a5f8f]"}`}
       >
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
-          {isChristmas ? <Snowflake className="h-4 w-4" /> : isDelivery ? <Truck className="h-3.5 w-3.5" /> : <Store className="h-3.5 w-3.5" />}
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider">
+          {isChristmas ? <Snowflake className="h-3.5 w-3.5" /> : isDelivery ? <Truck className="h-3 w-3" /> : <Store className="h-3 w-3" />}
           {isChristmas ? "Christmas order" : isDelivery ? "Delivery" : "Collection"}
         </span>
         <span
-          className="inline-flex items-center gap-1 bg-white/20 px-2 py-0.5 text-[11px] font-semibold text-white"
+          className="inline-flex items-center gap-1 bg-white/20 px-2 py-0.5 text-[10px] font-semibold text-white"
           style={{ borderRadius: "999px" }}
         >
           {isChristmas ? (isDelivery ? "Delivery" : "Collection") : "Standard order"}
         </span>
       </div>
-      <div className="px-3.5 pt-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-text-light">Order #{order.number}</p>
-        <p className="text-base font-semibold leading-tight text-navy">{name || "No name"}</p>
+      <div className="px-3 pt-2">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-text-light">Order #{order.number}</p>
+        <p className="text-sm font-semibold leading-tight text-navy">{name || "No name"}</p>
       </div>
     </>
   );
@@ -69,14 +69,14 @@ export function OrderTop({ order }: { order: WooOrder }) {
 
 /** Padded body area under OrderTop. */
 export function OrderBody({ children }: { children: ReactNode }) {
-  return <div className="flex flex-1 flex-col gap-3 px-3.5 pb-3.5 pt-3">{children}</div>;
+  return <div className="flex flex-1 flex-col gap-2 px-3 pb-3 pt-2.5">{children}</div>;
 }
 
 /** A small capitalised label above a value. */
 export function Field({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
   return (
     <div className={className}>
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-text-light">{label}</p>
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-text-light">{label}</p>
       <div className="mt-0.5 text-sm text-navy">{children}</div>
     </div>
   );
@@ -88,15 +88,29 @@ export function DeliveryBox({ order }: { order: WooOrder }) {
   if (orderMeta(order, "_checkout_fulfilment_type") !== "delivery") return null;
   const a = order.shipping && order.shipping.address_1 ? order.shipping : order.billing;
   const lines = [a.address_1, a.address_2, a.city, a.postcode].filter((v): v is string => Boolean(v && v.trim()));
+  const fullAddress = lines.join(", ");
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`;
+
   return (
-    <div className="space-y-2 bg-lobster-light px-3 py-2.5" style={{ borderRadius: "10px" }}>
+    <div className="space-y-1.5 bg-lobster-light px-2.5 py-2" style={{ borderRadius: "8px" }}>
       <Field label="Deliver to">
         {lines.length > 0 ? (
-          lines.map((line, i) => (
-            <span key={i} className="block font-medium">
-              {line}
-            </span>
-          ))
+          <>
+            <a
+              href={mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-navy hover:text-lobster underline-offset-2"
+              style={{ fontSize: "12px" }}
+            >
+              <MapPin className="h-3 w-3 flex-shrink-0" />
+              {lines.map((line, i) => (
+                <span key={i} className="block">
+                  {line}
+                </span>
+              ))}
+            </a>
+          </>
         ) : (
           <span className="font-medium text-red-600">No address recorded, check with the customer</span>
         )}
@@ -119,9 +133,9 @@ export function OrderItems({ order }: { order: WooOrder }) {
         {order.line_items.map((li) => {
           const weight = li.meta_data.find((m) => m.key === "Weight (estimated)")?.value as string | undefined;
           return (
-            <li key={li.id} className="flex items-baseline gap-2 py-1.5">
-              <span className="w-7 shrink-0 font-semibold">{li.quantity}×</span>
-              <span className="min-w-0">
+            <li key={li.id} className="flex items-baseline gap-2 py-1">
+              <span className="w-7 shrink-0 font-semibold text-[11px]">{li.quantity}×</span>
+              <span className="min-w-0 text-sm">
                 {li.name}
                 {weight && <span className="block text-xs text-text-light">est. {weight}</span>}
               </span>
