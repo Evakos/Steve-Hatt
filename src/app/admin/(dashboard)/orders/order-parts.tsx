@@ -67,9 +67,9 @@ export function OrderTop({ order }: { order: WooOrder }) {
   );
 }
 
-/** Padded body area under OrderTop. */
+/** Padded body area under OrderTop. Marked as a container so children can respond to the tile's own width (the grid packs up to four per row, so card width varies independently of the viewport). */
 export function OrderBody({ children }: { children: ReactNode }) {
-  return <div className="flex flex-1 flex-col gap-2 px-3 pb-3 pt-2.5">{children}</div>;
+  return <div className="@container flex flex-1 flex-col gap-2 px-3 pb-3 pt-2.5">{children}</div>;
 }
 
 /** A small capitalised label above a value. */

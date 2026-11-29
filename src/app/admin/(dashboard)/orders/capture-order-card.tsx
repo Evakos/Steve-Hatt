@@ -325,41 +325,41 @@ export default function CaptureOrderCard({ order }: Props) {
         </Field>
 
         <div className="mt-auto flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-3">
-            <Field label="Final total">
-              <span className="text-base font-semibold">£{finalTotal.toFixed(2)}</span>
-              {overAuthorised && <span className="block text-xs text-red-600">More than the amount held</span>}
-              {!overAuthorised && depositOverpaid && (
-                <span className="block text-xs text-amber-600">Deposit overpayment will be refunded</span>
-              )}
-            </Field>
+          <Field label="Final total">
+            <span className="text-base font-semibold">£{finalTotal.toFixed(2)}</span>
+            {overAuthorised && <span className="block text-xs text-red-600">More than the amount held</span>}
+            {!overAuthorised && depositOverpaid && (
+              <span className="block text-xs text-amber-600">Deposit overpayment will be refunded</span>
+            )}
+          </Field>
+          <div className="flex flex-col gap-2 @[15rem]:flex-row">
             <button
               type="button"
               onClick={handleCapture}
               disabled={submitting || overAuthorised || finalTotal <= 0 || refunded}
-              className="shrink-0 bg-lobster px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-lobster/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full bg-lobster px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-lobster/90 disabled:cursor-not-allowed disabled:opacity-50 @[15rem]:flex-1"
               style={{ borderRadius: "6px" }}
             >
               {submitting ? "Capturing…" : "Capture Payment"}
             </button>
+            <button
+              type="button"
+              onClick={openPrintSlip}
+              className="w-full bg-navy px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-navy/90 @[15rem]:flex-1"
+              style={{ borderRadius: "6px" }}
+            >
+              Print Slip
+            </button>
+            <button
+              type="button"
+              onClick={openWpOrder}
+              disabled={refunded}
+              className="w-full bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed @[15rem]:flex-1"
+              style={{ borderRadius: "6px" }}
+            >
+              {refunded ? "Refunded (Opened WordPress)" : "Refund in WordPress"}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={openPrintSlip}
-            className="w-full bg-navy px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-navy/90"
-            style={{ borderRadius: "6px" }}
-          >
-            Print Slip
-          </button>
-          <button
-            type="button"
-            onClick={openWpOrder}
-            disabled={refunded}
-            className="w-full bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ borderRadius: "6px" }}
-          >
-            {refunded ? "Refunded (Opened WordPress)" : "Refund in WordPress"}
-          </button>
           {error && <p className="text-xs text-red-600">{error}</p>}
         </div>
       </OrderBody>
