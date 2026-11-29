@@ -95,22 +95,22 @@ export function DeliveryBox({ order }: { order: WooOrder }) {
     <div className="space-y-1.5 bg-lobster-light px-2.5 py-2" style={{ borderRadius: "8px" }}>
       <Field label="Deliver to">
         {lines.length > 0 ? (
-          <>
-            <a
-              href={mapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-navy hover:text-lobster underline-offset-2"
-              style={{ fontSize: "12px" }}
-            >
-              <MapPin className="h-3 w-3 flex-shrink-0" />
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-start gap-1 font-medium text-navy hover:text-lobster hover:underline underline-offset-2"
+            style={{ fontSize: "12px" }}
+          >
+            <MapPin className="mt-0.5 h-3 w-3 flex-shrink-0" />
+            <span className="min-w-0 break-words">
               {lines.map((line, i) => (
                 <span key={i} className="block">
                   {line}
                 </span>
               ))}
-            </a>
-          </>
+            </span>
+          </a>
         ) : (
           <span className="font-medium text-red-600">No address recorded, check with the customer</span>
         )}

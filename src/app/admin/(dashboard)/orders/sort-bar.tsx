@@ -1,0 +1,55 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { SORT_OPTIONS, type SortId } from "./order-sort";
+
+/** Sort control for the order grid. On phones it collapses to a single native dropdown; on larger
+ * screens it shows the full row of pill links, with the current choice filled in. */
+export function SortBar({ current }: { current: SortId }) {
+  const router = useRouter();
+
+  function handleChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    const id = e.target.value;
+    router.push(id === "oldest" ? "/admin/orders" : `/admin/orders?sort=${id}`);
+  }
+
+  return (
+    <div className="mt-4">
+      {/* Mobile: dropdown */}
+      <label className="flex items-center gap-2 sm:hidden">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-text-light">Sort by</span>
+        <select
+          value={current}
+          onChange={handleChange}
+          className="min-w-0 flex-1 border border-border bg-white px-3 py-2 text-sm text-navy"
+          style={{ borderRadius: "8px" }}
+        >
+          {SORT_OPTIONS.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {/* Desktop: pills */}
+      <div className="hidden flex-wrap items-center gap-2 sm:flex">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-text-light">Sort by</span>
+        {SORT_OPTIONS.map((o) => (
+          <Link
+            key={o.id}
+            href={o.id === "oldest" ? "/admin/orders" : `/admin/orders?sort=${o.id}`}
+            aria-current={o.id === current ? "true" : undefined}
+            className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+              o.id === current ? "bg-navy text-white" : "border border-border bg-white text-navy hover:bg-cream"
+            }`}
+            style={{ borderRadius: "999px" }}
+          >
+            {o.label}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -2,7 +2,8 @@ import { listPendingCaptureOrders, listProcessingOrders, listPendingPreOrders } 
 import type { WooOrder } from "@/lib/woocommerce/types";
 import CaptureOrderCard from "./capture-order-card";
 import CompleteOrderCard from "./complete-order-card";
-import { SortBar, parseSort, sortOrders } from "./order-sort";
+import { parseSort, sortOrders } from "./order-sort";
+import { SortBar } from "./sort-bar";
 import PreOrderStatusCard from "./preorder-status-card";
 
 // Every order is now charged in full at checkout, so there is nothing to hold and capture later.

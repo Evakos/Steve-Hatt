@@ -1,7 +1,5 @@
-import Link from "next/link";
 import type { WooOrder } from "@/lib/woocommerce/types";
 import { orderMeta } from "./order-parts";
-
 /** Sort options for the order grid. The chosen one lives in the URL (?sort=...), so it survives a
  * refresh and needs no client-side code. */
 export const SORT_OPTIONS = [
@@ -66,26 +64,4 @@ export function sortOrders(orders: WooOrder[], sort: SortId): WooOrder[] {
     christmas: (a, b) => Number(isChristmas(b)) - Number(isChristmas(a)) || byPlaced(a, b),
   };
   return [...orders].sort(compare[sort]);
-}
-
-/** A row of links, one per option, with the current choice filled in. */
-export function SortBar({ current }: { current: SortId }) {
-  return (
-    <div className="mt-4 flex flex-wrap items-center gap-2">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-text-light">Sort by</span>
-      {SORT_OPTIONS.map((o) => (
-        <Link
-          key={o.id}
-          href={o.id === "oldest" ? "/admin/orders" : `/admin/orders?sort=${o.id}`}
-          aria-current={o.id === current ? "true" : undefined}
-          className={`px-3 py-1.5 text-xs font-medium transition-colors ${
-            o.id === current ? "bg-navy text-white" : "border border-border bg-white text-navy hover:bg-cream"
-          }`}
-          style={{ borderRadius: "999px" }}
-        >
-          {o.label}
-        </Link>
-      ))}
-    </div>
-  );
 }

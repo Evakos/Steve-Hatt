@@ -14,10 +14,10 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   }
 
   return (
-    <div className="flex min-h-screen bg-cream">
+    <div className="min-h-screen bg-cream lg:flex">
       <AdminSidebar />
-      <main className="flex-1">
-        <div className="w-full px-8 py-10">{children}</div>
+      <main className="min-w-0 flex-1">
+        <div className="w-full px-4 pb-10 pt-20 sm:px-6 lg:px-8 lg:py-10">{children}</div>
       </main>
     </div>
   );
