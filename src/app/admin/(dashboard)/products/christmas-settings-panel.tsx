@@ -158,7 +158,7 @@ export default function ChristmasSettingsPanel() {
       )}
 
       <div className="mt-4 border border-border bg-cream p-5" style={{ borderRadius: "14px" }}>
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-sm font-medium text-navy">First day for Christmas orders</p>
             <p className="mt-1 text-sm text-text-light">
@@ -169,7 +169,7 @@ export default function ChristmasSettingsPanel() {
               slots page.
             </p>
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-1">
+          <div className="flex flex-col items-start gap-1 sm:shrink-0 sm:items-end">
             <DateCalendar value={openDate} min={`${ORDER_DECEMBER_YEAR}-10-01`} max={`${ORDER_DECEMBER_YEAR}-12-24`} onChange={setOpenDate} />
             {openDate && (
               <button type="button" onClick={() => setOpenDate("")} className="text-xs text-text-light underline">
@@ -181,7 +181,7 @@ export default function ChristmasSettingsPanel() {
       </div>
 
       <div className="mt-4 border border-border bg-cream p-5" style={{ borderRadius: "14px" }}>
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-sm font-medium text-navy">Last day for Christmas orders</p>
             <p className="mt-1 text-sm text-text-light">
@@ -196,7 +196,7 @@ export default function ChristmasSettingsPanel() {
               </p>
             )}
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-1">
+          <div className="flex flex-col items-start gap-1 sm:shrink-0 sm:items-end">
             <DateCalendar value={lastOrderDate} min={`${ORDER_DECEMBER_YEAR}-12-01`} max={`${ORDER_DECEMBER_YEAR}-12-24`} onChange={setLastOrderDate} />
             {lastOrderDate && (
               <button type="button" onClick={() => setLastOrderDate("")} className="text-xs text-text-light underline">
@@ -208,7 +208,7 @@ export default function ChristmasSettingsPanel() {
       </div>
 
       <div className="mt-4 border border-border bg-cream p-5" style={{ borderRadius: "14px" }}>
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-sm font-medium text-navy">Reopening after Christmas</p>
             <p className="mt-1 text-sm text-text-light">
@@ -219,7 +219,7 @@ export default function ChristmasSettingsPanel() {
               be placed before it.
             </p>
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-1">
+          <div className="flex flex-col items-start gap-1 sm:shrink-0 sm:items-end">
             <DateCalendar value={reopenDate} min={`${BREAK_JANUARY_YEAR}-01-01`} max={`${BREAK_JANUARY_YEAR}-01-31`} onChange={setReopenDate} />
             {reopenDate && (
               <button type="button" onClick={() => setReopenDate("")} className="text-xs text-text-light underline">

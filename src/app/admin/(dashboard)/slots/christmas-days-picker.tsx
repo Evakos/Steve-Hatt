@@ -87,13 +87,13 @@ export default function ChristmasDaysPicker({ initialDays, year, christmasOn, on
 
       {open && (
         <div className="mt-4 border-t border-border pt-4">
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <p className="text-sm text-text-light">
               Click the days customers can book for Christmas. Click a picked day again to remove it. Nothing is picked for
               you, and until some days are picked Christmas ordering can&apos;t be offered. Each picked day has the same
               delivery and collection slots as any other, which you can switch off below.
             </p>
-            <div className="flex shrink-0 flex-col items-end gap-1">
+            <div className="flex flex-col items-start gap-1 sm:shrink-0 sm:items-end">
               <DateCalendar
                 value=""
                 values={days}
