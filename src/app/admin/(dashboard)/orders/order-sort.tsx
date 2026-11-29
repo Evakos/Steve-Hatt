@@ -16,7 +16,7 @@ export type SortId = (typeof SORT_OPTIONS)[number]["id"];
 
 export function parseSort(value: string | string[] | undefined): SortId {
   const v = Array.isArray(value) ? value[0] : value;
-  return SORT_OPTIONS.find((o) => o.id === v)?.id ?? "oldest";
+  return SORT_OPTIONS.find((o) => o.id === v)?.id ?? "newest";
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];

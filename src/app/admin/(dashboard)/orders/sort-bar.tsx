@@ -11,7 +11,7 @@ export function SortBar({ current }: { current: SortId }) {
 
   function handleChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const id = e.target.value;
-    router.push(id === "oldest" ? "/admin/orders" : `/admin/orders?sort=${id}`);
+    router.push(id === "newest" ? "/admin/orders" : `/admin/orders?sort=${id}`);
   }
 
   return (
@@ -39,7 +39,7 @@ export function SortBar({ current }: { current: SortId }) {
         {SORT_OPTIONS.map((o) => (
           <Link
             key={o.id}
-            href={o.id === "oldest" ? "/admin/orders" : `/admin/orders?sort=${o.id}`}
+            href={o.id === "newest" ? "/admin/orders" : `/admin/orders?sort=${o.id}`}
             aria-current={o.id === current ? "true" : undefined}
             className={`px-3 py-1.5 text-xs font-medium transition-colors ${
               o.id === current ? "bg-navy text-white" : "border border-border bg-white text-navy hover:bg-cream"
