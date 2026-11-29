@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { SORT_OPTIONS, type SortId } from "./order-sort";
 
 /** Sort control for the order grid. On phones it collapses to a single native dropdown; on larger
@@ -19,18 +20,24 @@ export function SortBar({ current }: { current: SortId }) {
       {/* Mobile: dropdown */}
       <label className="flex items-center gap-2 sm:hidden">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-text-light">Sort by</span>
-        <select
-          value={current}
-          onChange={handleChange}
-          className="min-w-0 flex-1 border border-border bg-white px-3 py-2 text-sm text-navy"
-          style={{ borderRadius: "8px" }}
-        >
-          {SORT_OPTIONS.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <div className="relative min-w-0 flex-1">
+          <select
+            value={current}
+            onChange={handleChange}
+            className="w-full appearance-none border border-border bg-white py-2 pl-3 pr-10 text-sm text-navy"
+            style={{ borderRadius: "8px" }}
+          >
+            {SORT_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-navy/60"
+          />
+        </div>
       </label>
 
       {/* Desktop: pills */}
