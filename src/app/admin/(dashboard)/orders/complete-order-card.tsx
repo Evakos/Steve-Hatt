@@ -253,7 +253,7 @@ export default function CompleteOrderCard({ order }: Props) {
               type="button"
               onClick={handleComplete}
               disabled={submitting}
-              className="w-full bg-teal px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-teal/90 disabled:cursor-not-allowed disabled:opacity-50 @[13rem]:flex-1"
+              className="w-full whitespace-nowrap bg-teal px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-medium text-white transition-colors hover:bg-teal/90 disabled:cursor-not-allowed disabled:opacity-50 @[13rem]:flex-1"
               style={{ borderRadius: "6px" }}
             >
               {submitting ? "Completing…" : "Mark Complete"}
@@ -261,7 +261,7 @@ export default function CompleteOrderCard({ order }: Props) {
             <button
               type="button"
               onClick={openPrintSlip}
-              className="w-full bg-navy px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-navy/90 @[13rem]:flex-1"
+              className="w-full whitespace-nowrap bg-navy px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-medium text-white transition-colors hover:bg-navy/90 @[13rem]:flex-1"
               style={{ borderRadius: "6px" }}
             >
               Print Slip
