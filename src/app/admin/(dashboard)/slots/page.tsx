@@ -26,7 +26,7 @@ export default async function AdminSlotsPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-2xl font-bold text-navy">Delivery slots</h1>
+      <h1 className="font-serif text-2xl font-bold text-navy">Delivery Slots</h1>
       <p className="mt-1 max-w-3xl text-sm text-text-light">
         Every day customers can book is listed below, about five months ahead, with its three time slots. Switch a slot off
         and customers can no longer choose it at checkout. It takes effect straight away, with no redeploy. Everything is

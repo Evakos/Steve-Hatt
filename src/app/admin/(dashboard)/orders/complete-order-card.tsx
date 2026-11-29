@@ -255,7 +255,7 @@ export default function CompleteOrderCard({ order }: Props) {
             className="w-full bg-teal px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-teal/90 disabled:cursor-not-allowed disabled:opacity-50"
             style={{ borderRadius: "6px" }}
           >
-            {submitting ? "Completing…" : "Mark complete"}
+            {submitting ? "Completing…" : "Mark Complete"}
           </button>
           <button
             type="button"
@@ -263,7 +263,7 @@ export default function CompleteOrderCard({ order }: Props) {
             className="w-full bg-navy px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-navy/90"
             style={{ borderRadius: "6px" }}
           >
-            Print slip
+            Print Slip
           </button>
           <button
             type="button"
@@ -272,7 +272,7 @@ export default function CompleteOrderCard({ order }: Props) {
             className="w-full bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ borderRadius: "6px" }}
           >
-            {refunded ? "Refunded (opened WordPress)" : "Refund in WordPress"}
+            {refunded ? "Refunded (Opened WordPress)" : "Refund in WordPress"}
           </button>
         </div>
       </OrderBody>

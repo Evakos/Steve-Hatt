@@ -340,7 +340,7 @@ export default function CaptureOrderCard({ order }: Props) {
               className="shrink-0 bg-lobster px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-lobster/90 disabled:cursor-not-allowed disabled:opacity-50"
               style={{ borderRadius: "6px" }}
             >
-              {submitting ? "Capturing…" : "Capture payment"}
+              {submitting ? "Capturing…" : "Capture Payment"}
             </button>
           </div>
           <button
@@ -349,7 +349,7 @@ export default function CaptureOrderCard({ order }: Props) {
             className="w-full bg-navy px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-navy/90"
             style={{ borderRadius: "6px" }}
           >
-            Print slip
+            Print Slip
           </button>
           <button
             type="button"
@@ -358,7 +358,7 @@ export default function CaptureOrderCard({ order }: Props) {
             className="w-full bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ borderRadius: "6px" }}
           >
-            {refunded ? "Refunded (opened WordPress)" : "Refund in WordPress"}
+            {refunded ? "Refunded (Opened WordPress)" : "Refund in WordPress"}
           </button>
           {error && <p className="text-xs text-red-600">{error}</p>}
         </div>

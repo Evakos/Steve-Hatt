@@ -41,7 +41,7 @@ export default async function AdminOrdersPage({
         {/* Only shown when something is actually held, so the capture explanation never appears for nothing. */}
         {pendingCapture.length > 0 && (
           <section className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "16px" }}>
-            <SectionHeading title="Awaiting capture" count={pendingCapture.length} />
+            <SectionHeading title="Awaiting Capture" count={pendingCapture.length} />
             <p className="mt-1.5 text-xs leading-relaxed text-text-light">
               The card is held but not charged. Enter the final weighed price per item, then capture to take payment for
               the confirmed amount. Holds expire 7 days after authorisation, so capture the oldest orders (shown first)
@@ -56,7 +56,7 @@ export default async function AdminOrdersPage({
         )}
 
         <section className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "16px" }}>
-          <SectionHeading title="Orders being prepared" count={processing.length} />
+          <SectionHeading title="Orders Being Prepared" count={processing.length} />
           <p className="mt-1.5 text-xs leading-relaxed text-text-light">
             Already charged and being prepared. Mark complete once the order has been collected or delivered.
           </p>
@@ -73,7 +73,7 @@ export default async function AdminOrdersPage({
 
         {christmasPreOrders.length > 0 && (
           <section className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "16px" }}>
-            <SectionHeading title="Christmas pre-orders" count={christmasPreOrders.length} />
+            <SectionHeading title="Christmas Pre-Orders" count={christmasPreOrders.length} />
             <p className="mt-1.5 text-xs leading-relaxed text-text-light">
               Card verified but no hold placed yet. A scheduled job authorises these automatically a few days before
               delivery, then they move to the queue above like any other order. Nothing for you to do here unless one is

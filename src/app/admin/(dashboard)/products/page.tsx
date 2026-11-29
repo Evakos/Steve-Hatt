@@ -28,7 +28,7 @@ export default async function AdminProductsPage() {
   const mock = getServerEnv().CARDSTREAM_MOCK;
   return (
     <div className="max-w-4xl">
-      <h1 className="font-serif text-2xl font-bold text-navy">Sync products from {source.name}</h1>
+      <h1 className="font-serif text-2xl font-bold text-navy">Sync Products from {source.name}</h1>
       <p className="mt-3 text-sm leading-relaxed text-text-light">
         Pulls the &quot;{source.productsTable}&quot; table from {source.name} and updates each product&apos;s title,
         price, publish status, stock, description, preparation options, origin, sustainability, storage text and
