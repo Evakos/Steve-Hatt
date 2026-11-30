@@ -200,33 +200,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Hours + visit */}
-      <section className="bg-white">
-        <div className="mx-auto max-w-6xl px-6 py-16">
-          <div className="grid gap-8 md:grid-cols-2">
-            <div>
-              <h3 className="mb-4 font-serif text-lg font-semibold text-navy">Opening Hours</h3>
-              <div className="space-y-2 text-base text-text-light">
-                <p>Tuesday - Saturday: 7am - 5pm</p>
-                <p>Sunday: Closed</p>
-                <p>Monday: Closed</p>
-              </div>
-            </div>
-            <div>
-              <h3 className="mb-4 font-serif text-lg font-semibold text-navy">Visit Us</h3>
-              <p className="text-base text-text-light">
-                <a href="https://maps.google.com/?q=88+Essex+Road,+Islington,+London+N1+8LU" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-navy">
-                  88 Essex Road<br />Islington, London<br />N1 8LU
-                </a>
-              </p>
-              <p className="mt-2 text-base text-text-light">
-                <a href="tel:+442072263963" className="transition-colors hover:text-navy">020 7226 3963</a>
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <Footer />
     </main>
   );
