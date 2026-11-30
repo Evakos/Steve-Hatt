@@ -20,7 +20,6 @@ export default function AboutPage() {
         minHeight={300}
         eyebrow="About"
         title="Setting Standards Since 1895"
-        subtitle="Serving the Local Community"
       />
 
       {/* Story cards - sit below the hero, not over it */}
