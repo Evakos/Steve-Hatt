@@ -170,7 +170,7 @@ export default function CompleteOrderCard({ order }: Props) {
             <td class="qty">${li.quantity}×</td>
             <td>
               <div class="item-name">${li.name}</div>
-              ${prep || weight ? `<div class="item-detail">${[prep, weight ? `est. ${weight}` : ""].filter(Boolean).join(" · ")}</div>` : ""}
+              ${prep || weight ? `<div class="item-detail">${[prep, weight ? `${weight}` : ""].filter(Boolean).join(" · ")}</div>` : ""}
             </td>
             <td class="price">£${parseWooPrice(li.total).toFixed(2)}</td>
           </tr>

@@ -137,7 +137,7 @@ export function OrderItems({ order }: { order: WooOrder }) {
               <span className="w-7 shrink-0 font-semibold text-[11px]">{li.quantity}×</span>
               <span className="min-w-0 text-sm">
                 {li.name}
-                {weight && <span className="block text-xs text-text-light">est. {weight}</span>}
+                {weight && <span className="block text-xs text-text-light">{weight}</span>}
               </span>
             </li>
           );
