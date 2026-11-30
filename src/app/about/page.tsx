@@ -142,62 +142,54 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Building history - understated editorial band */}
+      {/* Building history - heritage timeline + context cards */}
       <section className="border-t border-border bg-cream">
         <div className="mx-auto max-w-6xl px-6 py-14 md:py-16">
-          <div className="grid gap-10 md:grid-cols-[0.85fr_1.15fr]">
-            <div>
-              <p className="eyebrow text-text-light">Our history</p>
-              <h2 className="mt-3 font-serif text-3xl leading-tight font-bold text-navy">A building with a story</h2>
-              <p className="mt-4 text-sm leading-relaxed text-text-light">
-                88–89 Essex Road (spanning 88–90 Essex Road in Islington, London N1) is a historic 19th-century
-                commercial terrace building best known as the home of Steve Hatt Fishmongers, a fourth-generation
-                family fish shop established on the site in 1895.
+          <div className="max-w-3xl">
+            <p className="eyebrow text-text-light">Our history</p>
+            <h2 className="mt-3 font-serif text-3xl leading-tight font-bold text-navy md:text-4xl">A building with a story</h2>
+            <p className="mt-4 text-base leading-relaxed text-text-light">
+              88–89 Essex Road (spanning 88–90 Essex Road in Islington, London N1) is a historic 19th-century
+              commercial terrace building best known as the home of Steve Hatt Fishmongers, a fourth-generation family
+              fish shop established on the site in 1895.
+            </p>
+          </div>
+
+          {/* Four generations */}
+          <ol className="mt-10 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+            {[
+              { year: "1895", name: "William Morris", role: "Opens the fishmonger at 88–90 Essex Road." },
+              { year: "1920", name: "Pamela Morris", role: "Second generation takes the reins." },
+              { year: "1951", name: "Steve Hatt Sr.", role: "Third generation at the counter." },
+              { year: "1970", name: "Steve Hatt Jr.", role: "Fourth generation — still here today." },
+            ].map((m) => (
+              <li key={m.year} className="border border-border bg-white p-5" style={{ borderRadius: "8px" }}>
+                <p className="font-serif text-2xl font-bold text-lobster">{m.year}</p>
+                <p className="mt-1 text-sm font-semibold text-navy">{m.name}</p>
+                <p className="mt-1 text-xs leading-relaxed text-text-light">{m.role}</p>
+              </li>
+            ))}
+          </ol>
+
+          {/* Context */}
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <div className="border border-border bg-white p-6" style={{ borderRadius: "8px" }}>
+              <h3 className="font-serif text-lg font-semibold text-navy">A changing street</h3>
+              <p className="mt-2 text-sm leading-relaxed text-text-light">
+                In the 18th and early 19th centuries the southern stretch of Essex Road was known as Lower Street, and
+                Islington grew from a rural village of dairy farms, inns and open fields into a dense neighbourhood of
+                terraced shops and housing. Properties here were built on narrow-fronted plots, with ground-floor
+                shopfronts and living or storage floors above—the pattern of north London&apos;s commercial expansion.
               </p>
             </div>
-
-            <div className="space-y-8">
-              <div>
-                <h3 className="font-serif text-lg font-semibold text-navy">19th-Century History &amp; Origins</h3>
-                <ul className="mt-3 list-disc space-y-3 pl-5 text-sm leading-relaxed text-text-light marker:text-navy/30">
-                  <li>
-                    <strong className="text-navy">Victorian shopfront establishment.</strong> In 1895, William Morris
-                    opened the fishmonger shop at 88–90 Essex Road. The business remained in the family across four
-                    generations—passing to Pamela Morris in 1920, Steve Hatt Sr. in 1951, and Steve Hatt Jr. in
-                    1970—and continues to operate from the same premises today.
-                  </li>
-                  <li>
-                    <strong className="text-navy">Urbanization of Lower Street.</strong> During the 18th and early
-                    19th centuries, the southern stretch of Essex Road was known as Lower Street. Over the course of
-                    the 19th century, Islington transformed from a rural village of dairy farms, inns, and open fields
-                    into a dense urban neighborhood of terraced shops and housing.
-                  </li>
-                  <li>
-                    <strong className="text-navy">Architectural context.</strong> Properties along this section of
-                    Essex Road were typically built on narrow-fronted plots with ground-floor commercial shopfronts
-                    and residential or storage floors above, reflecting the 19th-century commercial expansion of north
-                    London.
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <h3 className="font-serif text-lg font-semibold text-navy">Local Streetscape in the 1800s</h3>
-                <ul className="mt-3 list-disc space-y-3 pl-5 text-sm leading-relaxed text-text-light marker:text-navy/30">
-                  <li>
-                    <strong className="text-navy">Nearby 19th-century landmarks.</strong> Just doors away at 84 Essex
-                    Road stands The Half Moon (later The New Rose and The Alpaca), a Victorian corner pub documented as
-                    early as 1824. Further along the road, historic establishments like The Old Queen&apos;s Head and
-                    The King&apos;s Head underwent major 19th-century redevelopments.
-                  </li>
-                  <li>
-                    <strong className="text-navy">Infrastructure &amp; transport.</strong> In 1861, the open New
-                    River—which previously ran beneath Essex Road in a tunnel near Colebrooke Row—was piped underground
-                    as the surrounding streets urbanized. By the turn of the century in 1904, the Great Northern and
-                    City Railway opened Essex Road Station just south of the shop.
-                  </li>
-                </ul>
-              </div>
+            <div className="border border-border bg-white p-6" style={{ borderRadius: "8px" }}>
+              <h3 className="font-serif text-lg font-semibold text-navy">On the doorstep</h3>
+              <p className="mt-2 text-sm leading-relaxed text-text-light">
+                Just doors away at 84 Essex Road stands The Half Moon (later The New Rose and The Alpaca), a Victorian
+                corner pub documented as early as 1824. The New River, which once ran open beneath Essex Road, was piped
+                underground in 1861 as the streets urbanised, and in 1904 the Great Northern and City Railway opened
+                Essex Road Station just south of the shop.
+              </p>
             </div>
           </div>
         </div>
