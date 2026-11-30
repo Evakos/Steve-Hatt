@@ -28,8 +28,6 @@ export default function AboutPage() {
           {(() => {
             const cards = [
               {
-                image: "/heritage-shop-front.jpg",
-                alt: "The Steve Hatt shop front today at 88 Essex Road",
                 eyebrow: "Our story",
                 title: "130 Years in Islington",
                 body: (
@@ -59,7 +57,8 @@ export default function AboutPage() {
                 tag: "Our Shop",
               },
               {
-                placeholder: true,
+                image: "/heritage-shop-front.jpg",
+                alt: "The Steve Hatt shop front today at 88 Essex Road",
                 eyebrow: "Adapted for change",
                 title: "130 Years Isn't By Chance",
                 body: "Working in the fish industry means fighting the current, only the strongest survive. For us, that comes down to a passion for what we do and a willingness to adapt: from a corner shop on Essex Road to an online fishmonger delivering across Islington, the same fish and the same standards, just more convenient.",
@@ -98,36 +97,43 @@ export default function AboutPage() {
             );
 
             // The lead card is split, photo beside the text, so neither is stretched across the full
-            // width (a very wide, short photo and a line of text over 1000px long read badly).
-            const renderFeature = (card: (typeof cards)[number]) => (
-              <div className="grid overflow-hidden bg-card shadow-sm md:grid-cols-[0.8fr_1fr]" style={{ borderRadius: "8px" }}>
-                <div className="relative h-64 overflow-hidden md:h-auto md:min-h-[22rem]">
-                  {/* Anchored to the right and nudged larger, so the left edge of the shop-front photo
-                      (the car parked down the passage) falls outside the frame. */}
+            // width (a very wide, short photo and a line of text over 1000px long read badly). If it
+            // has no photo, drop the image column and constrain the text so it doesn't run too wide.
+            const renderFeature = (card: (typeof cards)[number]) => {
+              const hasImage = "image" in card && Boolean(card.image);
+              return (
+                <div
+                  className={`overflow-hidden bg-card shadow-sm ${hasImage ? "grid md:grid-cols-[0.8fr_1fr]" : ""}`}
+                  style={{ borderRadius: "8px" }}
+                >
                   {"image" in card && card.image && (
-                    <Image
-                      src={card.image}
-                      alt={card.alt ?? ""}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 45vw"
-                      className="object-cover object-right"
-                      style={{ transform: "scale(1.14)", transformOrigin: "right center" }}
-                    />
+                    <div className="relative h-64 overflow-hidden md:h-auto md:min-h-[22rem]">
+                      {/* Anchored to the right and nudged larger, so the left edge of the shop-front photo
+                          (the car parked down the passage) falls outside the frame. */}
+                      <Image
+                        src={card.image}
+                        alt={card.alt ?? ""}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 45vw"
+                        className="object-cover object-right"
+                        style={{ transform: "scale(1.14)", transformOrigin: "right center" }}
+                      />
+                    </div>
                   )}
+                  <div className={`flex flex-col justify-center p-8 md:p-12 ${hasImage ? "" : "md:max-w-3xl"}`}>
+                    <p className="eyebrow text-text-light">{card.eyebrow}</p>
+                    <h2 className="mt-3 font-serif text-2xl leading-tight font-bold text-navy md:text-3xl">{card.title}</h2>
+                    <p className="mt-4 text-base leading-relaxed text-text-light md:text-lg">{card.body}</p>
+                    <span
+                      className="mt-6 inline-block self-start border border-navy/30 px-4 py-2 text-xs font-medium tracking-widest text-navy uppercase"
+                      style={{ borderRadius: "3px" }}
+                    >
+                      {card.tag}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex flex-col justify-center p-8 md:p-12">
-                  <p className="eyebrow text-text-light">{card.eyebrow}</p>
-                  <h2 className="mt-3 font-serif text-3xl leading-tight font-bold text-navy md:text-4xl">{card.title}</h2>
-                  <p className="mt-4 text-base leading-relaxed text-text-light md:text-lg">{card.body}</p>
-                  <span
-                    className="mt-6 inline-block self-start border border-navy/30 px-4 py-2 text-xs font-medium tracking-widest text-navy uppercase"
-                    style={{ borderRadius: "3px" }}
-                  >
-                    {card.tag}
-                  </span>
-                </div>
-              </div>
-            );
+              );
+            };
 
             const [first, ...rest] = cards;
 

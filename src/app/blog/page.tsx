@@ -70,7 +70,7 @@ export default function BlogIndexPage() {
               </div>
               <div className="flex flex-col justify-center p-8">
                 <PostMeta post={featured} />
-                <h2 className="mt-3 font-serif text-2xl font-bold text-navy md:text-3xl">{featured.title}</h2>
+                <h2 className="mt-3 font-serif text-xl font-bold text-navy md:text-2xl">{featured.title}</h2>
                 <p className="mt-3 text-lg leading-relaxed text-text-light">{featured.excerpt}</p>
                 <span className="mt-5 inline-flex w-fit items-center gap-1 text-sm font-medium text-navy underline group-hover:no-underline">
                   Read the recipe
