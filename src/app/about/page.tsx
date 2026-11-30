@@ -166,7 +166,7 @@ export default function AboutPage() {
               { year: "1895", name: "William Morris", role: "Opens the fishmonger at 88–90 Essex Road." },
               { year: "1920", name: "Pamela Morris", role: "Second generation takes the reins." },
               { year: "1951", name: "Steve Hatt Sr.", role: "Third generation at the counter." },
-              { year: "1970", name: "Steve Hatt Jr.", role: "Fourth generation — still here today." },
+              { year: "1970", name: "Steve Hatt Jr.", role: "Fourth generation at the counter." },
             ].map((m) => (
               <li key={m.year} className="border border-border bg-white p-5" style={{ borderRadius: "8px" }}>
                 <p className="font-serif text-2xl font-bold text-lobster">{m.year}</p>
