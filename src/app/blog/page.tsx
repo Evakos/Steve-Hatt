@@ -7,9 +7,9 @@ import Footer from "@/components/footer";
 import { getAllPosts, type BlogPostMeta } from "@/lib/blog";
 
 /** Coming-soon teasers for posts not yet pulled in from the live site's blog. */
-const placeholders = [
-  { title: "Smoked Fish Pâté for Summer", category: "Recipe" },
-  { title: "How to Fillet a Whole Fish", category: "Guide" },
+const placeholders: { title: string; category: string; coverImage?: string }[] = [
+  { title: "Smoked Fish Pâté for Summer", category: "Recipe", coverImage: "/blog-smoked-fish-pate.jpg" },
+  { title: "How to Fillet a Whole Fish", category: "Guide", coverImage: "/blog-how-to-fillet-a-whole-fish.jpg" },
   { title: "Christmas Order Guide 2026", category: "News" },
 ];
 
@@ -108,8 +108,20 @@ export default function BlogIndexPage() {
                   className="flex flex-col overflow-hidden border border-dashed border-border bg-sand/40"
                   style={{ borderRadius: "8px" }}
                 >
-                  <div className="flex h-48 items-center justify-center bg-sand/60">
-                    <ImageOff className="h-6 w-6 text-text-light/50" />
+                  <div className="relative h-48 overflow-hidden bg-sand/60">
+                    {post.coverImage ? (
+                      <Image
+                        src={post.coverImage}
+                        alt=""
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center">
+                        <ImageOff className="h-6 w-6 text-text-light/50" />
+                      </div>
+                    )}
                   </div>
                   <div className="flex flex-1 flex-col p-6">
                     <p className="text-xs tracking-widest text-text-light/70 uppercase">{post.category} · Coming soon</p>
