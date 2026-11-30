@@ -85,7 +85,10 @@ export default function AddToCart({ product }: Props) {
     addItem({
       product,
       quantity,
-      weight,
+      // Only weight-sold (per-kg) items carry an estimated weight. Count-sold and packaged
+      // items (oysters, scallops, king prawns, smoked salmon...) are sold by the piece or pack,
+      // so sending 0 means no "Weight (estimated)" line is written for them.
+      weight: product.priceType === "per-kg" ? weight : 0,
       preparation: selectedPrep,
       unitPrice,
       wooVariationId: selectedSizeOption?.wooVariationId,
