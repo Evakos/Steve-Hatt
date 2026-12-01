@@ -39,6 +39,18 @@ export async function GET(request: Request) {
   const toParam = new URL(request.url).searchParams.get("to");
   const to = toParam ? toParam.split(",").map((s) => s.trim()).filter(Boolean) : undefined;
 
+  // Scheduled runs hit this at both 04:00 and 05:00 UTC (see vercel.json) so the email lands at
+  // 05:00 UK time year-round, whether the UK is on GMT or BST. Only the run where the London clock
+  // reads 5am actually sends. Manual runs with ?to=... (tests) skip this gate.
+  if (!toParam) {
+    const londonHour = Number(
+      new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hour12: false }).format(new Date())
+    );
+    if (londonHour !== 5) {
+      return NextResponse.json({ status: "skipped", reason: `not 05:00 UK time (London hour ${londonHour})` });
+    }
+  }
+
   const all = [...(await listProcessingOrders()), ...(await listPendingCaptureOrders()), ...(await listPendingPreOrders())];
   const seen = new Set<number>();
   const orders = all.filter((o) => (seen.has(o.id) ? false : (seen.add(o.id), true)));
