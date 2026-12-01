@@ -110,6 +110,8 @@ export interface WooOrderInput {
   transaction_id?: string;
   payment_method?: string;
   payment_method_title?: string;
+  /** Free-text note on the order (WooCommerce's "customer provided note"); "" clears it. */
+  customer_note?: string;
   /** Links the order to a WooCommerce customer account (see woocommerce/customers.ts) so it
    * shows up in that customer's /account order history. Omitted entirely for guest checkout. */
   customer_id?: number;

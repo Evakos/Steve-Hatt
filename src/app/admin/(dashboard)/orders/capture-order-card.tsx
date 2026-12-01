@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { WooOrder } from "@/lib/woocommerce/types";
-import { CustomerNote, DeliveryBox, Field, OrderBody, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase } from "./order-parts";
+import { DeliveryBox, Field, OrderBody, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase } from "./order-parts";
+import { CustomerNote } from "./customer-note";
 import { SLIP_LOGO_DATA_URL } from "./slip-logo";
 
 const WP_ADMIN_URL = "https://api.stevehattfishmongers.co.uk/wp-admin";

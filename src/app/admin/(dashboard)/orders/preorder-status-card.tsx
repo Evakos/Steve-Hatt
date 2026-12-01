@@ -1,5 +1,6 @@
 import type { WooOrder } from "@/lib/woocommerce/types";
-import { CustomerNote, DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta } from "./order-parts";
+import { DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta } from "./order-parts";
+import { CustomerNote } from "./customer-note";
 
 // Mirrors AUTH_LEAD_DAYS in src/app/api/cron/reauthorise-preorders/route.ts - used here only to
 // describe the schedule to staff, not to make any decision.

@@ -106,18 +106,6 @@ export function PaymentBadge({ order }: { order: WooOrder }) {
   );
 }
 
-/** Free-text order note (test orders, or anything staff type in WP admin), shown prominently. */
-export function CustomerNote({ order }: { order: WooOrder }) {
-  const note = (order.customer_note ?? "").trim();
-  if (!note) return null;
-  return (
-    <div className="bg-sand px-2.5 py-2" style={{ borderRadius: "8px", borderLeft: "3px solid #f27052" }}>
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-text-light">Customer note</p>
-      <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-navy">{note}</p>
-    </div>
-  );
-}
-
 /** Padded body area under OrderTop. Marked as a container so children can respond to the tile's own width (the grid packs up to four per row, so card width varies independently of the viewport). */
 export function OrderBody({ children }: { children: ReactNode }) {
   return <div className="@container flex flex-1 flex-col gap-2 px-3 pb-3 pt-2.5">{children}</div>;
