@@ -5,6 +5,10 @@
       "schedule": "0 6 * * *"
     },
     {
+      "path": "/api/cron/daily-summary",
+      "schedule": "30 6 * * *"
+    },
+    {
       "path": "/api/cron/expiring-auths",
       "schedule": "0 7 * * *"
     }

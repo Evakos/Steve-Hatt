@@ -1,0 +1,95 @@
+import { NextResponse } from "next/server";
+import { getServerEnv } from "@/lib/env";
+import { listPendingCaptureOrders, listPendingPreOrders, listProcessingOrders } from "@/lib/woocommerce/orders";
+import type { WooOrder } from "@/lib/woocommerce/types";
+import { sendDailyOrderSummary, type SummaryOrder, type SummaryGroup } from "@/lib/email/send-daily-summary";
+
+const meta = (order: WooOrder, key: string) => order.meta_data.find((m) => m.key === key)?.value;
+
+function londonKey(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+function shortDate(d: Date): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" }).format(d);
+}
+function todayLabel(): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
+}
+function money(value: unknown): string {
+  return Number(String(value).replace(/[^0-9.-]/g, "")).toFixed(2);
+}
+
+/**
+ * Runs daily via Vercel Cron (see vercel.json). Emails staff a digest of orders due in the next 7
+ * days (plus anything overdue), grouped by day. Read-only: it never changes an order.
+ *
+ * Auth: `Authorization: Bearer <CRON_SECRET>`. Optional `?to=a@b.com,c@d.com` overrides the saved
+ * notification addresses - used for a one-off test send.
+ */
+export async function GET(request: Request) {
+  if (request.headers.get("authorization") !== `Bearer ${getServerEnv().CRON_SECRET}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const toParam = new URL(request.url).searchParams.get("to");
+  const to = toParam ? toParam.split(",").map((s) => s.trim()).filter(Boolean) : undefined;
+
+  const all = [...(await listProcessingOrders()), ...(await listPendingCaptureOrders()), ...(await listPendingPreOrders())];
+  const seen = new Set<number>();
+  const orders = all.filter((o) => (seen.has(o.id) ? false : (seen.add(o.id), true)));
+
+  const now = new Date();
+  const todayKey = londonKey(now);
+  const tomorrowKey = londonKey(new Date(now.getTime() + 86_400_000));
+  const horizon = now.getTime() + 7 * 86_400_000;
+
+  const buckets = new Map<string, { label: string; sort: string; orders: SummaryOrder[] }>();
+
+  for (const order of orders) {
+    const iso = meta(order, "_checkout_slot_date") as string | undefined;
+    if (!iso) continue;
+    const due = new Date(iso);
+    if (Number.isNaN(due.getTime()) || due.getTime() > horizon) continue;
+
+    const key = londonKey(due);
+    const label =
+      key < todayKey ? `Overdue · ${shortDate(due)}` : key === todayKey ? "Today" : key === tomorrowKey ? "Tomorrow" : shortDate(due);
+
+    const fulfilment = (meta(order, "_checkout_fulfilment_type") === "delivery" ? "delivery" : "collection") as
+      | "delivery"
+      | "collection";
+    const slotLabel = meta(order, "_checkout_slot_label") as string | undefined;
+
+    const summary: SummaryOrder = {
+      number: order.number,
+      time: slotLabel ?? new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }).format(due),
+      fulfilment,
+      customer: `${order.billing.first_name} ${order.billing.last_name}`.trim() || "Customer",
+      phone: order.billing.phone,
+      total: money(order.total),
+      items: order.line_items.length,
+      isChristmas: String(meta(order, "_checkout_is_christmas") ?? "") === "true",
+    };
+
+    const bucket = buckets.get(key) ?? { label, sort: key, orders: [] };
+    bucket.orders.push(summary);
+    buckets.set(key, bucket);
+  }
+
+  const groups: SummaryGroup[] = [...buckets.values()]
+    .sort((a, b) => a.sort.localeCompare(b.sort))
+    .map((b) => ({
+      label: b.label,
+      orders: b.orders.sort((x, y) => x.number.localeCompare(y.number, undefined, { numeric: true })),
+    }));
+
+  const total = groups.reduce((n, g) => n + g.orders.length, 0);
+  await sendDailyOrderSummary({ to, groups, dateLabel: todayLabel() });
+
+  return NextResponse.json({
+    status: "sent",
+    total,
+    to: to ?? "notification addresses",
+    groups: groups.map((g) => ({ label: g.label, count: g.orders.length })),
+  });
+}
