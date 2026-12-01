@@ -36,17 +36,17 @@ export function CustomerNote({ order }: { order: WooOrder }) {
 
   return (
     <div className="bg-sand px-2.5 py-2" style={{ borderRadius: "8px", borderLeft: "3px solid #f27052" }}>
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <p className="text-[10px] font-semibold uppercase tracking-wider text-text-light">Customer note</p>
         <button
           type="button"
           onClick={clear}
           disabled={clearing}
-          aria-label="Remove note"
-          title="Remove this note from the order"
-          className="-mt-1 -mr-1 p-1 text-text-light transition-colors hover:text-red-600 disabled:opacity-50"
+          className="inline-flex shrink-0 items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-lobster transition-colors hover:bg-lobster/10 hover:text-red-600 disabled:opacity-50"
+          style={{ borderRadius: "4px" }}
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-3 w-3" />
+          {clearing ? "Removing…" : "Remove"}
         </button>
       </div>
       <p className="mt-0.5 break-words whitespace-pre-wrap text-sm text-navy">{note}</p>
