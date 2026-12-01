@@ -156,9 +156,12 @@ export function DeliveryBox({ order }: { order: WooOrder }) {
   if (!isDelivery && !phone && !email) return null;
 
   return (
-    <div className={`space-y-1.5 px-2.5 py-2 ${isDelivery ? "bg-lobster-light" : "bg-ocean-light"}`} style={{ borderRadius: "8px" }}>
+    <div
+      className={`grid gap-x-3 gap-y-1.5 px-2.5 py-2 @[17rem]:grid-cols-2 ${isDelivery ? "bg-lobster-light" : "bg-ocean-light"}`}
+      style={{ borderRadius: "8px" }}
+    >
       {isDelivery && (
-        <Field label="Deliver to">
+        <Field label="Deliver to" className="@[17rem]:row-span-2">
           {lines.length > 0 ? (
             <a
               href={mapsUrl}
