@@ -6,6 +6,11 @@ import { sendDailyOrderSummary, type SummaryOrder, type SummaryGroup } from "@/l
 
 const meta = (order: WooOrder, key: string) => order.meta_data.find((m) => m.key === key)?.value;
 
+/** Order numbers to leave out of the daily summary permanently - e.g. real payment-processor test
+ * charges that aren't actual customer orders (so they're not flagged as test orders, but should
+ * never be prepared). Add WooCommerce order numbers here. */
+const SKIP_ORDER_NUMBERS = new Set(["231"]);
+
 function londonKey(d: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
@@ -46,6 +51,7 @@ export async function GET(request: Request) {
   const buckets = new Map<string, { label: string; sort: string; orders: SummaryOrder[] }>();
 
   for (const order of orders) {
+    if (SKIP_ORDER_NUMBERS.has(order.number)) continue;
     const iso = meta(order, "_checkout_slot_date") as string | undefined;
     if (!iso) continue;
     const due = new Date(iso);
