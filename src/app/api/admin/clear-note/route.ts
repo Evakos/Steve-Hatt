@@ -19,6 +19,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const updated = await updateWooOrder(parsed.data.orderId, { customer_note: "" });
+  const updated = await updateWooOrder(parsed.data.orderId, {
+    customer_note: "",
+    // Clear the test-order markers too, so a real order placed while the "Test orders" switch was
+    // mistakenly on can be restored to a normal order (not just have its note removed).
+    meta_data: [
+      { key: "_test_order", value: "" },
+      { key: "TEST ORDER", value: "" },
+    ],
+  });
   return NextResponse.json({ status: "cleared", orderId: updated.id });
 }

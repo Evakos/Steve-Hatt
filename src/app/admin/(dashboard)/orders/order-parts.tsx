@@ -24,6 +24,15 @@ export function orderMeta(order: WooOrder, key: string) {
   return order.meta_data.find((m) => m.key === key)?.value;
 }
 
+/** Whether the order was placed while the "Test orders" switch was on. Uses the dedicated
+ * `_test_order` meta (not the customer note), so it survives the note being cleared. */
+export function isTestOrder(order: WooOrder): boolean {
+  const flag = orderMeta(order, "_test_order");
+  if (String(flag ?? "").toLowerCase() === "yes") return true;
+  const marker = orderMeta(order, "TEST ORDER");
+  return typeof marker === "string" && marker.trim() !== "";
+}
+
 /** Outer shell for a tile. The coloured bar is clipped to the rounded corners. */
 export function OrderTile({ children, tone = "normal", className = "" }: { children: ReactNode; tone?: "normal" | "alert"; className?: string }) {
   return (
@@ -64,7 +73,17 @@ export function OrderTop({ order }: { order: WooOrder }) {
           <p className="text-[10px] font-semibold uppercase tracking-wider text-text-light">Order #{order.number}</p>
           <p className="text-sm font-semibold leading-tight text-navy">{name || "No name"}</p>
         </div>
-        <PaymentBadge order={order} />
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <PaymentBadge order={order} />
+          {isTestOrder(order) && (
+            <span
+              className="whitespace-nowrap bg-red-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+              style={{ borderRadius: "999px" }}
+            >
+              Test order
+            </span>
+          )}
+        </div>
       </div>
     </>
   );
