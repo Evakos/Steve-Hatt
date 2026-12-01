@@ -334,12 +334,12 @@ export default function CaptureOrderCard({ order }: Props) {
               <span className="block text-xs text-amber-600">Deposit overpayment will be refunded</span>
             )}
           </Field>
-          <div className="flex flex-col gap-2 @[13rem]:flex-row">
+          <div className="flex flex-col gap-2 @[20rem]:flex-row">
             <button
               type="button"
               onClick={handleCapture}
               disabled={submitting || overAuthorised || finalTotal <= 0 || refunded}
-              className="w-full whitespace-nowrap bg-lobster px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-medium text-white transition-colors hover:bg-lobster/90 disabled:cursor-not-allowed disabled:opacity-50 @[13rem]:flex-1"
+              className="w-full whitespace-nowrap bg-lobster px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-medium text-white transition-colors hover:bg-lobster/90 disabled:cursor-not-allowed disabled:opacity-50 @[20rem]:flex-1"
               style={{ borderRadius: "6px" }}
             >
               {submitting ? "Capturing…" : "Capture Payment"}
@@ -347,21 +347,21 @@ export default function CaptureOrderCard({ order }: Props) {
             <button
               type="button"
               onClick={openPrintSlip}
-              className="w-full whitespace-nowrap bg-navy px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-medium text-white transition-colors hover:bg-navy/90 @[13rem]:flex-1"
+              className="w-full whitespace-nowrap bg-navy px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-medium text-white transition-colors hover:bg-navy/90 @[20rem]:flex-1"
               style={{ borderRadius: "6px" }}
             >
               Print Slip
             </button>
+            <button
+              type="button"
+              onClick={openWpOrder}
+              disabled={refunded}
+              className="w-full whitespace-nowrap bg-red-600 px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 @[20rem]:flex-1"
+              style={{ borderRadius: "6px" }}
+            >
+              {refunded ? "Refunded" : "Refund"}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={openWpOrder}
-            disabled={refunded}
-            className="w-full bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ borderRadius: "6px" }}
-          >
-            {refunded ? "Refunded (Opened WordPress)" : "Refund in WordPress"}
-          </button>
           {error && <p className="text-xs text-red-600">{error}</p>}
         </div>
       </OrderBody>
