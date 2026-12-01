@@ -157,7 +157,7 @@ export function DeliveryBox({ order }: { order: WooOrder }) {
 
   return (
     <div
-      className={`grid gap-x-3 gap-y-1.5 px-2.5 py-2 @[17rem]:grid-cols-2 ${isDelivery ? "bg-lobster-light" : "bg-ocean-light"}`}
+      className={`grid min-h-[110px] gap-x-3 gap-y-1.5 px-2.5 py-2 @[17rem]:grid-cols-2 ${isDelivery ? "bg-lobster-light" : "bg-ocean-light"}`}
       style={{ borderRadius: "8px" }}
     >
       {isDelivery && (
