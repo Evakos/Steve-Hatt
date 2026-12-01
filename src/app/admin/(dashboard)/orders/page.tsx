@@ -11,7 +11,7 @@ import PreOrderStatusCard from "./preorder-status-card";
 const SHOW_AWAITING_CAPTURE = false;
 
 // Orders sit in a grid that packs four tiles per row on a laptop and steps down on narrower screens.
-const GRID = "mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1500px]:grid-cols-5 min-[1600px]:grid-cols-6";
+const GRID = "orders-grid mt-4";
 
 export default async function AdminOrdersPage({
   searchParams,
@@ -48,7 +48,7 @@ export default async function AdminOrdersPage({
               the confirmed amount. Holds expire 7 days after authorisation, so capture the oldest orders (shown first)
               first.
             </p>
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1500px]:grid-cols-5 min-[1600px]:grid-cols-6">
+            <div className="orders-grid mt-4">
               {pendingCapture.map((order) => (
                 <CaptureOrderCard key={order.id} order={order} />
               ))}

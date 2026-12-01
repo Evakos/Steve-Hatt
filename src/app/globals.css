@@ -43,6 +43,30 @@
   scroll-behavior: smooth;
 }
 
+/* Admin order grid. Written as explicit ascending media queries on purpose: a Tailwind variant
+ * ladder (xl/2xl/min-[...]) mis-ordered in the output CSS and capped the grid at 4 columns. This
+ * steps 1→2→3→4→5→6 as the screen widens, up to 6 across on very large/4K displays. */
+.orders-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 640px) {
+  .orders-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .orders-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1760px) {
+  .orders-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 2100px) {
+  .orders-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (min-width: 2450px) {
+  .orders-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
 html {
   /* Larger base size than the 16px default - all rem-based Tailwind text utilities (text-sm,
    * text-base, etc.) scale proportionally from this. */
