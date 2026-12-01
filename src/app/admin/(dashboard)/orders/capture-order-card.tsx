@@ -326,7 +326,7 @@ export default function CaptureOrderCard({ order }: Props) {
           </ul>
         </Field>
 
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="mt-auto flex flex-col gap-2 pt-4">
           <Field label="Final total">
             <span className="text-base font-semibold">£{finalTotal.toFixed(2)}</span>
             {overAuthorised && <span className="block text-xs text-red-600">More than the amount held</span>}

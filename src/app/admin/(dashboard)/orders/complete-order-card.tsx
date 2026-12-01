@@ -248,7 +248,7 @@ export default function CompleteOrderCard({ order }: Props) {
         <DeliveryBox order={order} />
         <CustomerNote order={order} />
         <OrderItems order={order} />
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="mt-auto flex flex-col gap-2 pt-4">
           {error && <p className="text-xs text-red-600">{error}</p>}
           <div className="flex flex-col gap-2 @[20rem]:flex-row">
             <button
