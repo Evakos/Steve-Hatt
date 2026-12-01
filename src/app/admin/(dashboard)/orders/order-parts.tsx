@@ -82,49 +82,66 @@ export function Field({ label, children, className = "" }: { label: string; chil
   );
 }
 
-/** Delivery address and phone, shown only on delivery orders so whoever is driving has everything
- * on the tile. Collection orders show nothing here. */
+/** Contact details for the order: phone and email on every order (so collections can be called
+ * too), plus the delivery address - with a Google Maps link - on delivery orders. */
 export function DeliveryBox({ order }: { order: WooOrder }) {
-  if (orderMeta(order, "_checkout_fulfilment_type") !== "delivery") return null;
+  const isDelivery = orderMeta(order, "_checkout_fulfilment_type") === "delivery";
   const a = order.shipping && order.shipping.address_1 ? order.shipping : order.billing;
-  const lines = [a.address_1, a.address_2, a.city, a.postcode].filter((v): v is string => Boolean(v && v.trim()));
+  const lines = isDelivery
+    ? [a.address_1, a.address_2, a.city, a.postcode].filter((v): v is string => Boolean(v && v.trim()))
+    : [];
   const fullAddress = lines.join(", ");
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`;
+  const phone = order.billing.phone;
+  const email = order.billing.email;
+
+  if (!isDelivery && !phone && !email) return null;
 
   return (
-    <div className="space-y-1.5 bg-lobster-light px-2.5 py-2" style={{ borderRadius: "8px" }}>
-      <Field label="Deliver to">
-        {lines.length > 0 ? (
-          <a
-            href={mapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-start gap-1 font-medium text-navy hover:text-lobster hover:underline underline-offset-2"
-            style={{ fontSize: "12px" }}
-          >
-            <MapPin className="mt-0.5 h-3 w-3 flex-shrink-0" />
-            <span className="min-w-0 break-words">
-              {lines.map((line, i) => (
-                <span key={i} className="block">
-                  {line}
-                </span>
-              ))}
-            </span>
-          </a>
-        ) : (
-          <span className="font-medium text-red-600">No address recorded, check with the customer</span>
-        )}
-      </Field>
-      {order.billing.phone && (
+    <div className={`space-y-1.5 px-2.5 py-2 ${isDelivery ? "bg-lobster-light" : "bg-ocean-light"}`} style={{ borderRadius: "8px" }}>
+      {isDelivery && (
+        <Field label="Deliver to">
+          {lines.length > 0 ? (
+            <a
+              href={mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-1 font-medium text-navy hover:text-lobster hover:underline underline-offset-2"
+              style={{ fontSize: "12px" }}
+            >
+              <MapPin className="mt-0.5 h-3 w-3 flex-shrink-0" />
+              <span className="min-w-0 break-words">
+                {lines.map((line, i) => (
+                  <span key={i} className="block">
+                    {line}
+                  </span>
+                ))}
+              </span>
+            </a>
+          ) : (
+            <span className="font-medium text-red-600">No address recorded, check with the customer</span>
+          )}
+        </Field>
+      )}
+      {phone && (
         <Field label="Phone">
-          <span className="font-medium">{order.billing.phone}</span>
+          <a href={`tel:${phone.replace(/\s+/g, "")}`} className="font-medium hover:underline">
+            {phone}
+          </a>
+        </Field>
+      )}
+      {email && (
+        <Field label="Email">
+          <a href={`mailto:${email}`} className="block break-all font-medium hover:underline" style={{ fontSize: "12px" }}>
+            {email}
+          </a>
         </Field>
       )}
     </div>
   );
 }
 
-/** What was ordered: quantity, name and the estimated weight where there is one. */
+/** What was ordered: quantity, name, preparation and the estimated weight where there is one. */
 export function OrderItems({ order }: { order: WooOrder }) {
   if (order.line_items.length === 0) return null;
   return (
@@ -132,12 +149,14 @@ export function OrderItems({ order }: { order: WooOrder }) {
       <ul className="mt-1 divide-y divide-border border-y border-border">
         {order.line_items.map((li) => {
           const weight = li.meta_data.find((m) => m.key === "Weight (estimated)")?.value as string | undefined;
+          const prep = li.meta_data.find((m) => m.key === "Preparation")?.value as string | undefined;
+          const detail = [prep, weight].filter(Boolean).join(" · ");
           return (
             <li key={li.id} className="flex items-baseline gap-2 py-1">
               <span className="w-7 shrink-0 font-semibold text-[11px]">{li.quantity}×</span>
               <span className="min-w-0 text-sm">
                 {li.name}
-                {weight && <span className="block text-xs text-text-light">{weight}</span>}
+                {detail && <span className="block text-xs text-text-light">{detail}</span>}
               </span>
             </li>
           );
