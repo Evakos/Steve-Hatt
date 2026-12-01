@@ -58,14 +58,15 @@ export function OrderTop({ order }: { order: WooOrder }) {
         className={`flex items-center justify-between gap-2 px-3 py-1.5 text-white ${isChristmas ? "bg-[#1f7a4d]" : isDelivery ? "bg-lobster" : "bg-[#2a5f8f]"}`}
       >
         <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider">
-          {isChristmas ? <Snowflake className="h-3.5 w-3.5" /> : isDelivery ? <Truck className="h-3 w-3" /> : <Store className="h-3 w-3" />}
-          {isChristmas ? "Christmas order" : isDelivery ? "Delivery" : "Collection"}
+          {isDelivery ? <Truck className="h-3 w-3" /> : <Store className="h-3 w-3" />}
+          {isDelivery ? "Delivery" : "Collection"}
         </span>
         <span
           className="inline-flex items-center gap-1 bg-white/20 px-2 py-0.5 text-[10px] font-semibold text-white"
           style={{ borderRadius: "999px" }}
         >
-          {isChristmas ? (isDelivery ? "Delivery" : "Collection") : "Standard order"}
+          {isChristmas && <Snowflake className="h-3 w-3" />}
+          {isChristmas ? "Christmas order" : "Standard order"}
         </span>
       </div>
       <div className="flex items-start justify-between gap-2 px-3 pt-2">
