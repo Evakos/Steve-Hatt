@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { WooOrder } from "@/lib/woocommerce/types";
-import { DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase } from "./order-parts";
+import { CustomerNote, DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase } from "./order-parts";
 import { SLIP_LOGO_DATA_URL } from "./slip-logo";
 
 const WP_ADMIN_URL = "https://api.stevehattfishmongers.co.uk/wp-admin";
@@ -245,6 +245,7 @@ export default function CompleteOrderCard({ order }: Props) {
           </Field>
         </div>
         <DeliveryBox order={order} />
+        <CustomerNote order={order} />
         <OrderItems order={order} />
         <div className="mt-auto flex flex-col gap-2">
           {error && <p className="text-xs text-red-600">{error}</p>}

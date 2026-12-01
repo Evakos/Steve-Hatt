@@ -1,5 +1,5 @@
 import type { WooOrder } from "@/lib/woocommerce/types";
-import { DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta } from "./order-parts";
+import { CustomerNote, DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta } from "./order-parts";
 
 // Mirrors AUTH_LEAD_DAYS in src/app/api/cron/reauthorise-preorders/route.ts - used here only to
 // describe the schedule to staff, not to make any decision.
@@ -43,6 +43,7 @@ export default function PreOrderStatusCard({ order }: Props) {
           </Field>
         </div>
         <DeliveryBox order={order} />
+        <CustomerNote order={order} />
         <OrderItems order={order} />
         <Field label="Card status">
           {failed ? (

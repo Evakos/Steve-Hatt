@@ -145,6 +145,8 @@ export interface WooOrder {
   /** Delivery address - for delivery orders this mirrors billing (see create-order-from-payment.ts). */
   shipping?: WooOrderBilling;
   line_items: WooOrderLineItem[];
+  /** Free-text note on the order (e.g. "TEST ORDER...", or anything staff add in WP admin). */
+  customer_note?: string;
   meta_data: { key: string; value: unknown }[];
 }
 

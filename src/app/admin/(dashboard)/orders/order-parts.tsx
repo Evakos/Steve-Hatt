@@ -59,11 +59,62 @@ export function OrderTop({ order }: { order: WooOrder }) {
           {isChristmas ? (isDelivery ? "Delivery" : "Collection") : "Standard order"}
         </span>
       </div>
-      <div className="px-3 pt-2">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-text-light">Order #{order.number}</p>
-        <p className="text-sm font-semibold leading-tight text-navy">{name || "No name"}</p>
+      <div className="flex items-start justify-between gap-2 px-3 pt-2">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-text-light">Order #{order.number}</p>
+          <p className="text-sm font-semibold leading-tight text-navy">{name || "No name"}</p>
+        </div>
+        <PaymentBadge order={order} />
       </div>
     </>
+  );
+}
+
+/** Payment state derived from the Cardstream/Pay360 meta written by checkout and capture. */
+export function paymentSummary(order: WooOrder): { label: string; className: string } {
+  const capture = orderMeta(order, "_cardstream_capture_status") as string | undefined;
+  const preauth = orderMeta(order, "_cardstream_preauth_status") as string | undefined;
+  const awaiting = orderMeta(order, "_checkout_awaiting_payment") === "yes" || capture === "awaiting_payment";
+  const amount = (key: string) => parseWooPrice(String(orderMeta(order, key) ?? "0"));
+  const refunded = amount("_cardstream_refunded_amount") + amount("_cardstream_refund_pending_amount");
+  const deposited = amount("_cardstream_deposit_amount");
+  const authorised = amount("_cardstream_authorised_amount");
+
+  if (refunded > 0.001) return { label: "Refunded", className: "bg-navy/70 text-white" };
+  if (capture === "captured") return { label: "Paid", className: "bg-teal text-white" };
+  if (awaiting) return { label: "Awaiting payment", className: "bg-navy text-white" };
+  if (capture === "pending" || authorised > 0) {
+    return deposited > 0
+      ? { label: "Deposit paid", className: "bg-lobster text-white" }
+      : { label: "Authorised", className: "bg-lobster text-white" };
+  }
+  if (preauth === "awaiting_scheduled_auth") return { label: "Awaiting auth", className: "bg-lobster text-white" };
+  if (preauth === "auth_failed") return { label: "Payment failed", className: "bg-red-600 text-white" };
+  return { label: "Unpaid", className: "bg-red-600 text-white" };
+}
+
+/** Small pill showing the order's payment state at a glance. */
+export function PaymentBadge({ order }: { order: WooOrder }) {
+  const { label, className } = paymentSummary(order);
+  return (
+    <span
+      className={`shrink-0 whitespace-nowrap px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${className}`}
+      style={{ borderRadius: "999px" }}
+    >
+      {label}
+    </span>
+  );
+}
+
+/** Free-text order note (test orders, or anything staff type in WP admin), shown prominently. */
+export function CustomerNote({ order }: { order: WooOrder }) {
+  const note = (order.customer_note ?? "").trim();
+  if (!note) return null;
+  return (
+    <div className="bg-sand px-2.5 py-2" style={{ borderRadius: "8px", borderLeft: "3px solid #f27052" }}>
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-text-light">Customer note</p>
+      <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-navy">{note}</p>
+    </div>
   );
 }
 
