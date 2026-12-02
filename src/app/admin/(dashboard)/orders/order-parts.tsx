@@ -49,7 +49,7 @@ export function isOverdue(order: WooOrder): boolean {
 export function OrderTile({ children, tone = "normal", className = "" }: { children: ReactNode; tone?: "normal" | "alert"; className?: string }) {
   return (
     <div
-      className={`flex h-full flex-col overflow-hidden border bg-white shadow-sm ${tone === "alert" ? "border-red-300" : "border-border"} ${className}`}
+      className={`flex h-full min-h-[360px] flex-col overflow-hidden border bg-white shadow-sm ${tone === "alert" ? "border-red-300" : "border-border"} ${className}`}
       style={{ borderRadius: "10px" }}
     >
       {children}
