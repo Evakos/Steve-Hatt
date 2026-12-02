@@ -2,6 +2,7 @@ import { dayNoteFor } from "./closing-note";
 import { isTestOrderMode } from "@/lib/feature-flags";
 import { getDayNotes, getOpeningDays } from "@/lib/site-settings";
 import "server-only";
+import { addMarketingContact } from "@/lib/marketing-list";
 import { createWooOrder } from "@/lib/woocommerce/orders";
 import { findOrCreateCustomerByEmail, updateCustomer } from "@/lib/woocommerce/customers";
 import type { WooOrder, WooOrderInput } from "@/lib/woocommerce/types";
@@ -115,6 +116,7 @@ export async function createOrderFromPayment(
       ...(dayNote ? [{ key: "Closing time", value: dayNote }] : []),
       { key: "_checkout_is_christmas", value: String(fulfilment.slot.isChristmas) },
       { key: "_checkout_fulfilment_type", value: fulfilment.type },
+      { key: "_marketing_opt_in", value: checkout.marketingOptIn ? "yes" : "no" },
       ...(awaiting ? [] : [{ key: "_cardstream_transaction_id", value: transactionId }]),
       { key: "_cardstream_authorised_amount", value: repriced.total.toFixed(2) },
       { key: "_cardstream_capture_status", value: awaiting ? "awaiting_payment" : paid ? "captured" : "pending" },
@@ -128,5 +130,8 @@ export async function createOrderFromPayment(
   };
 
   const order = await createWooOrder(orderInput);
+  if (checkout.marketingOptIn) {
+    await addMarketingContact(customer.email, "checkout").catch(() => {});
+  }
   return { order, repriced };
 }

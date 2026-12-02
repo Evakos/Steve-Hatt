@@ -212,6 +212,7 @@ export default function CheckoutPage() {
 
   // Delivery method
   const [slotType, setSlotType] = useState<SlotType | null>(null);
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
 
   // Postcode (delivery only)
   const [postcode, setPostcode] = useState("");
@@ -962,6 +963,16 @@ export default function CheckoutPage() {
                       Edit
                     </button>
                   </div>
+
+                  <label className="mb-6 flex items-start gap-2.5 text-sm text-text-light">
+                    <input
+                      type="checkbox"
+                      checked={marketingOptIn}
+                      onChange={(e) => setMarketingOptIn(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 accent-navy"
+                    />
+                    <span>Keep me posted with occasional news and seasonal offers from Steve Hatt. You can unsubscribe at any time.</span>
+                  </label>
 
                   {submitState.phase === "requires_action" ? (
                     <div className="mt-6">

@@ -47,6 +47,9 @@ export const checkoutRequestSchema = z.object({
       })
       .optional(),
   }),
+  /** Optional marketing consent captured at checkout. Stored on the order and, when true, the
+   * email is added to the shop's marketing list. */
+  marketingOptIn: z.boolean().optional(),
 });
 
 export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;

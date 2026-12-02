@@ -62,6 +62,7 @@ export async function GET(request: Request) {
   const horizon = now.getTime() + 7 * 86_400_000;
 
   const buckets = new Map<string, { label: string; sort: string; orders: SummaryOrder[] }>();
+  const overdue: SummaryOrder[] = [];
 
   for (const order of orders) {
     if (SKIP_ORDER_NUMBERS.has(order.number)) continue;
@@ -71,11 +72,6 @@ export async function GET(request: Request) {
     if (Number.isNaN(due.getTime()) || due.getTime() > horizon) continue;
 
     const key = londonKey(due);
-    // Only today onward: a "due in the next 7 days" summary shouldn't include orders whose slot
-    // date has already passed (those still sit in the processing queue until marked complete).
-    if (key < todayKey) continue;
-    const label = key === todayKey ? "Today" : key === tomorrowKey ? "Tomorrow" : shortDate(due);
-
     const fulfilment = (meta(order, "_checkout_fulfilment_type") === "delivery" ? "delivery" : "collection") as
       | "delivery"
       | "collection";
@@ -92,6 +88,14 @@ export async function GET(request: Request) {
       isChristmas: String(meta(order, "_checkout_is_christmas") ?? "") === "true",
     };
 
+    // Past due date but still not marked complete: flag it for a "was this delivered/collected?"
+    // check rather than counting it as due in the next 7 days.
+    if (key < todayKey) {
+      overdue.push({ ...summary, time: `${shortDate(due)}${slotLabel ? ` · ${slotLabel}` : ""}` });
+      continue;
+    }
+
+    const label = key === todayKey ? "Today" : key === tomorrowKey ? "Tomorrow" : shortDate(due);
     const bucket = buckets.get(key) ?? { label, sort: key, orders: [] };
     bucket.orders.push(summary);
     buckets.set(key, bucket);
@@ -105,11 +109,12 @@ export async function GET(request: Request) {
     }));
 
   const total = groups.reduce((n, g) => n + g.orders.length, 0);
-  await sendDailyOrderSummary({ to, groups, dateLabel: todayLabel() });
+  await sendDailyOrderSummary({ to, groups, overdue, dateLabel: todayLabel() });
 
   return NextResponse.json({
     status: "sent",
     total,
+    overdue: overdue.length,
     to: to ?? "notification addresses",
     groups: groups.map((g) => ({ label: g.label, count: g.orders.length })),
   });

@@ -2,6 +2,7 @@ import { dayNoteFor } from "./closing-note";
 import { isTestOrderMode } from "@/lib/feature-flags";
 import { getDayNotes, getOpeningDays } from "@/lib/site-settings";
 import "server-only";
+import { addMarketingContact } from "@/lib/marketing-list";
 import { createWooOrder } from "@/lib/woocommerce/orders";
 import { findOrCreateCustomerByEmail, updateCustomer } from "@/lib/woocommerce/customers";
 import type { WooOrder, WooOrderInput } from "@/lib/woocommerce/types";
@@ -101,6 +102,7 @@ export async function createPreOrderFromVerification(
       ...(dayNote ? [{ key: "Closing time", value: dayNote }] : []),
       { key: "_checkout_is_christmas", value: String(fulfilment.slot.isChristmas) },
       { key: "_checkout_fulfilment_type", value: fulfilment.type },
+      { key: "_marketing_opt_in", value: checkout.marketingOptIn ? "yes" : "no" },
       { key: "_cardstream_card_token", value: cardToken },
       { key: "_cardstream_estimated_amount", value: repriced.total.toFixed(2) },
       { key: "_cardstream_preauth_status", value: "awaiting_scheduled_auth" },
@@ -119,5 +121,8 @@ export async function createPreOrderFromVerification(
   };
 
   const order = await createWooOrder(orderInput);
+  if (checkout.marketingOptIn) {
+    await addMarketingContact(customer.email, "checkout").catch(() => {});
+  }
   return { order, repriced };
 }

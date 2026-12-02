@@ -33,6 +33,18 @@ export function isTestOrder(order: WooOrder): boolean {
   return typeof marker === "string" && marker.trim() !== "";
 }
 
+/** Whether the order's due date is before today (London), i.e. it should have been
+ * delivered/collected already - a prompt to check it was actually done and marked complete. */
+export function isOverdue(order: WooOrder): boolean {
+  const iso = orderMeta(order, "_checkout_slot_date");
+  if (typeof iso !== "string") return false;
+  const due = new Date(iso);
+  if (Number.isNaN(due.getTime())) return false;
+  const key = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(due);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return key < today;
+}
+
 /** Outer shell for a tile. The coloured bar is clipped to the rounded corners. */
 export function OrderTile({ children, tone = "normal", className = "" }: { children: ReactNode; tone?: "normal" | "alert"; className?: string }) {
   return (
@@ -82,6 +94,15 @@ export function OrderTop({ order }: { order: WooOrder }) {
               style={{ borderRadius: "999px" }}
             >
               Test order
+            </span>
+          )}
+          {isOverdue(order) && (
+            <span
+              className="whitespace-nowrap bg-red-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+              style={{ borderRadius: "999px" }}
+              title="Due date has passed and the order isn't marked complete - check it was delivered/collected"
+            >
+              Overdue
             </span>
           )}
         </div>
