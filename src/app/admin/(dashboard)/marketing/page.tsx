@@ -1,4 +1,4 @@
-import { getMarketingContacts, type MarketingContact } from "@/lib/marketing-list";
+import { getMarketingContacts, getSuppressedEmails, type MarketingContact } from "@/lib/marketing-list";
 import { AlertCircle, Download } from "lucide-react";
 import { ImportCustomersButton } from "./import-button";
 
@@ -10,6 +10,13 @@ export default async function MarketingPage() {
     contacts = await getMarketingContacts();
   } catch (e) {
     error = e instanceof Error ? e : new Error(String(e));
+  }
+
+  let suppressed = 0;
+  try {
+    suppressed = (await getSuppressedEmails()).length;
+  } catch {
+    // ignore
   }
 
   return (
@@ -72,7 +79,8 @@ export default async function MarketingPage() {
       )}
 
       <p className="mt-3 text-xs text-text-light">
-        {contacts.length} contact{contacts.length === 1 ? "" : "s"}.
+        {contacts.length} contact{contacts.length === 1 ? "" : "s"}
+        {suppressed > 0 ? ` · ${suppressed} unsubscribed (suppressed)` : ""}.
       </p>
     </div>
   );
