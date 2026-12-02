@@ -25,8 +25,9 @@ function money(value: unknown): string {
 }
 
 /**
- * Runs daily via Vercel Cron (see vercel.json). Emails staff a digest of orders due in the next 7
- * days (plus anything overdue), grouped by day. Read-only: it never changes an order.
+ * Runs daily via Vercel Cron (see vercel.json). Emails staff a digest of orders due today and the
+ * next 7 days, grouped by day. Past-dated orders are left out - those remain in the admin
+ * processing queue until marked complete. Read-only: it never changes an order.
  *
  * Auth: `Authorization: Bearer <CRON_SECRET>`. Optional `?to=a@b.com,c@d.com` overrides the saved
  * notification addresses - used for a one-off test send.
@@ -70,8 +71,10 @@ export async function GET(request: Request) {
     if (Number.isNaN(due.getTime()) || due.getTime() > horizon) continue;
 
     const key = londonKey(due);
-    const label =
-      key < todayKey ? `Overdue · ${shortDate(due)}` : key === todayKey ? "Today" : key === tomorrowKey ? "Tomorrow" : shortDate(due);
+    // Only today onward: a "due in the next 7 days" summary shouldn't include orders whose slot
+    // date has already passed (those still sit in the processing queue until marked complete).
+    if (key < todayKey) continue;
+    const label = key === todayKey ? "Today" : key === tomorrowKey ? "Tomorrow" : shortDate(due);
 
     const fulfilment = (meta(order, "_checkout_fulfilment_type") === "delivery" ? "delivery" : "collection") as
       | "delivery"
