@@ -13,9 +13,15 @@ export type TokeniseResult = { ok: true; token: string; card?: CardDetails } | {
 /**
  * Turns card details typed on our checkout into a one-time token, in the browser, so that only the
  * token is ever sent to our server. The real route is Pay360's CardLock (the browser sends the card
- * straight to Pay360 and gets a token back), which is not connected yet: its endpoint and script
- * need confirming against Pay360's docs. Until then this only works while the built-in test payments
- * are on, where test card numbers stand in for tokens and nothing leaves the browser:
+ * straight to Pay360 and gets a token back).
+ *
+ * Groundwork is in place (src/lib/cardlock/create-token.ts does the REST tokenisation). To go live:
+ *   1. Set NEXT_PUBLIC_CARDSTREAM_CARDLOCK_ENABLED=true and NEXT_PUBLIC_CARDSTREAM_CARDLOCK_ID in env.
+ *   2. Call createCardLockToken() here when the flag is on, returning the cardLockToken plus the
+ *      card's expiry/cardHolderName (Pay360 wants those alongside the token).
+ *   3. Server: send paymentMethod.card = { cardLockToken, expiryDate, cardHolderName } to Pay360.
+ * Until then this only works while the built-in test payments are on, where test card numbers stand
+ * in for tokens and nothing leaves the browser:
  *   4242 4242 4242 4242 approved, 4000 0000 0000 0002 declined, 4000 0000 0000 3220 asks for 3D Secure.
  */
 export async function tokeniseCard(card: CardDetails): Promise<TokeniseResult> {
