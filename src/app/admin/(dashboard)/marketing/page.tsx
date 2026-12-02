@@ -1,5 +1,6 @@
 import { getMarketingContacts, type MarketingContact } from "@/lib/marketing-list";
 import { AlertCircle, Download } from "lucide-react";
+import { ImportCustomersButton } from "./import-button";
 
 export default async function MarketingPage() {
   let contacts: MarketingContact[] = [];
@@ -20,14 +21,17 @@ export default async function MarketingPage() {
             Customers who opted in at checkout to occasional news and seasonal offers.
           </p>
         </div>
-        <a
-          href="/api/admin/marketing/export"
-          className="inline-flex items-center gap-2 bg-navy px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-navy/90"
-          style={{ borderRadius: "6px" }}
-        >
-          <Download className="h-4 w-4" />
-          Export CSV
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <ImportCustomersButton />
+          <a
+            href="/api/admin/marketing/export"
+            className="inline-flex items-center gap-2 bg-navy px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-navy/90"
+            style={{ borderRadius: "6px" }}
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </a>
+        </div>
       </div>
 
       {error && (

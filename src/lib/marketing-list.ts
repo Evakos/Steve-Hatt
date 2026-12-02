@@ -23,3 +23,21 @@ export async function addMarketingContact(email: string, source: string): Promis
 export async function getMarketingContacts(): Promise<MarketingContact[]> {
   return (await kv.get<MarketingContact[]>(KEY)) ?? [];
 }
+
+/** Bulk-adds emails to the marketing list in a single write (deduped, normalised). Returns how
+ * many were newly added. Used to opt in the existing customer base in one go. */
+export async function importMarketingContacts(emails: string[], source: string): Promise<number> {
+  const list = (await kv.get<MarketingContact[]>(KEY)) ?? [];
+  const seen = new Set(list.map((c) => c.email));
+  const now = new Date().toISOString();
+  let added = 0;
+  for (const raw of emails) {
+    const email = raw.trim().toLowerCase();
+    if (!email || seen.has(email)) continue;
+    seen.add(email);
+    list.unshift({ email, source, optedInAt: now });
+    added += 1;
+  }
+  if (added > 0) await kv.set(KEY, list.slice(0, 5000));
+  return added;
+}
