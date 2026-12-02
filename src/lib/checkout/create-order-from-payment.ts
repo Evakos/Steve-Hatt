@@ -3,6 +3,7 @@ import { isTestOrderMode } from "@/lib/feature-flags";
 import { getDayNotes, getOpeningDays } from "@/lib/site-settings";
 import "server-only";
 import { addMarketingContact } from "@/lib/marketing-list";
+import { addResendContact } from "@/lib/resend-contacts";
 import { createWooOrder } from "@/lib/woocommerce/orders";
 import { findOrCreateCustomerByEmail, updateCustomer } from "@/lib/woocommerce/customers";
 import type { WooOrder, WooOrderInput } from "@/lib/woocommerce/types";
@@ -132,6 +133,7 @@ export async function createOrderFromPayment(
   const order = await createWooOrder(orderInput);
   if (checkout.marketingOptIn) {
     await addMarketingContact(customer.email, "checkout").catch(() => {});
+    await addResendContact(customer.email, { firstName: customer.firstName, lastName: customer.lastName }).catch(() => {});
   }
   return { order, repriced };
 }

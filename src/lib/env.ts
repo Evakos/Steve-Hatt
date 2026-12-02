@@ -17,6 +17,10 @@ const serverEnvSchema = z.object({
     .default("false")
     .transform((v) => v === "true"),
   RESEND_API_KEY: z.string().min(1),
+  // Optional - a full-access Resend key + audience for marketing contacts (checkout opt-ins and
+  // the bulk import). The RESEND_API_KEY above is send-only, so it can't manage audiences.
+  RESEND_MARKETING_API_KEY: z.string().min(1).optional(),
+  RESEND_AUDIENCE_ID: z.string().min(1).optional(),
   // One or more comma-separated staff addresses - every new-order alert, pre-order auth
   // failure and contact-form submission is sent to all of them (Resend's `to` accepts an array).
   ADMIN_NOTIFICATION_EMAIL: z

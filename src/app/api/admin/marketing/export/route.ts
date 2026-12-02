@@ -1,20 +1,23 @@
 import { NextResponse } from "next/server";
 import { isStaffAuthenticated } from "@/lib/staff-auth";
-import { getMarketingContacts } from "@/lib/marketing-list";
+import { getResendContacts } from "@/lib/resend-contacts";
 
 function csvCell(value: string): string {
   const s = value ?? "";
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/** Downloads the opted-in marketing list as a CSV. Staff-only. */
+/** Downloads the Resend marketing audience as a CSV. Staff-only. */
 export async function GET() {
   if (!(await isStaffAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const contacts = await getMarketingContacts();
-  const rows: string[][] = [["email", "source", "opted_in_at"], ...contacts.map((c) => [c.email, c.source, c.optedInAt])];
+  const contacts = await getResendContacts();
+  const rows: string[][] = [
+    ["email", "first_name", "last_name", "added", "unsubscribed"],
+    ...contacts.map((c) => [c.email, c.firstName ?? "", c.lastName ?? "", c.createdAt ?? "", String(c.unsubscribed)]),
+  ];
   const csv = rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
 
   return new NextResponse(csv, {
