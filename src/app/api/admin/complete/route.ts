@@ -27,6 +27,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Order is not awaiting completion (status: ${order.status})` }, { status: 409 });
   }
 
+  // Don't allow completing an order before its collection/delivery date. Without this, a future
+  // order (e.g. a Christmas order for 23 Dec) can be marked complete days early, which sends the
+  // customer a "your order has been collected/delivered" email long before it's actually due.
+  const slotIso = order.meta_data.find((m) => m.key === "_checkout_slot_date")?.value;
+  if (typeof slotIso === "string") {
+    const due = new Date(slotIso);
+    if (!Number.isNaN(due.getTime())) {
+      const londonDate = (d: Date) =>
+        new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+      if (londonDate(due) > londonDate(new Date())) {
+        return NextResponse.json(
+          { error: "This order isn't due yet - mark it complete on its collection/delivery date." },
+          { status: 409 }
+        );
+      }
+    }
+  }
+
   const updated = await updateWooOrder(orderId, { status: "completed" });
 
   const fulfilmentType = order.meta_data.find((m) => m.key === "_checkout_fulfilment_type")?.value as

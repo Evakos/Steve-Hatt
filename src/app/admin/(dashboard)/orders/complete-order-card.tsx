@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { WooOrder } from "@/lib/woocommerce/types";
-import { DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase } from "./order-parts";
+import { DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase, isNotYetDue } from "./order-parts";
 import { CustomerNote } from "./customer-note";
 import { SLIP_LOGO_DATA_URL } from "./slip-logo";
 
@@ -16,6 +16,7 @@ interface Props {
 export default function CompleteOrderCard({ order }: Props) {
   const router = useRouter();
   const slotLabel = orderMeta(order, "_checkout_slot_label") as string | undefined;
+  const notDue = isNotYetDue(order);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -254,11 +255,12 @@ export default function CompleteOrderCard({ order }: Props) {
             <button
               type="button"
               onClick={handleComplete}
-              disabled={submitting}
+              disabled={submitting || notDue}
+              title={notDue ? "Not due until its collection/delivery date" : undefined}
               className="w-full whitespace-nowrap bg-teal px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-medium text-white transition-colors hover:bg-teal/90 disabled:cursor-not-allowed disabled:opacity-50 @[20rem]:flex-1"
               style={{ borderRadius: "6px" }}
             >
-              {submitting ? "Completing…" : "Mark Complete"}
+              {submitting ? "Completing…" : notDue ? "Not due yet" : "Mark Complete"}
             </button>
             <button
               type="button"

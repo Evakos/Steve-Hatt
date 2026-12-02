@@ -4,6 +4,7 @@ import CaptureOrderCard from "./capture-order-card";
 import CompleteOrderCard from "./complete-order-card";
 import { parseSort, sortOrders } from "./order-sort";
 import { SortBar } from "./sort-bar";
+import { ReopenOrder } from "./reopen-order";
 import PreOrderStatusCard from "./preorder-status-card";
 
 // Every order is now charged in full at checkout, so there is nothing to hold and capture later.
@@ -37,6 +38,7 @@ export default async function AdminOrdersPage({
         Paid orders ready to prepare. Pending Christmas pre-orders show here only if there are any.
       </p>
       <SortBar current={sort} />
+      <ReopenOrder />
 
       <div className="mt-5 space-y-5">
         {/* Only shown when something is actually held, so the capture explanation never appears for nothing. */}

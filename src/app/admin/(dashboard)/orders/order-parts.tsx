@@ -45,6 +45,17 @@ export function isOverdue(order: WooOrder): boolean {
   return key < today;
 }
 
+/** Whether the order's due date is still in the future - it must not be marked complete yet. */
+export function isNotYetDue(order: WooOrder): boolean {
+  const iso = orderMeta(order, "_checkout_slot_date");
+  if (typeof iso !== "string") return false;
+  const due = new Date(iso);
+  if (Number.isNaN(due.getTime())) return false;
+  const key = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(due);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return key > today;
+}
+
 /** Outer shell for a tile. The coloured bar is clipped to the rounded corners. */
 export function OrderTile({ children, tone = "normal", className = "" }: { children: ReactNode; tone?: "normal" | "alert"; className?: string }) {
   return (
