@@ -80,6 +80,11 @@ export async function createPreOrderFromVerification(
       product_id: item.wooProductId,
       variation_id: item.wooVariationId,
       quantity: item.quantity,
+      // Without an explicit price WooCommerce charges the product's base (per-kg) price x qty,
+      // ignoring the weight - e.g. 8 x Cod @0.2kg became 8 x £38.90/kg instead of 8 x £7.78.
+      price: item.unitPrice.toFixed(2),
+      subtotal: item.lineTotal.toFixed(2),
+      total: item.lineTotal.toFixed(2),
       meta_data: [
         { key: "Preparation", value: item.preparation },
         ...(item.weight > 0 ? [{ key: "Weight (estimated)", value: `${item.weight}kg` }] : []),
