@@ -38,6 +38,9 @@ export interface WooProductInput {
   status?: "draft" | "pending" | "private" | "publish";
   /** Manual in/out/backorder availability, synced from the sheet's "Stock" column. */
   stock_status?: "instock" | "outofstock" | "onbackorder";
+  /** Turn off quantity tracking so a manual stock_status (Out of stock) is honoured even when the
+   * product has managed stock. */
+  manage_stock?: boolean;
   description?: string;
   meta_data?: { key: string; value: string }[];
 }

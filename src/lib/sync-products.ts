@@ -522,6 +522,9 @@ export async function runProductSync(request: Request, options: { recordId?: str
           regular_price: regularPrice,
           status: wooStatus,
           stock_status: stockStatus,
+          // Products with managed stock (a quantity) ignore a manual "out of stock" until quantity
+          // tracking is turned off, so do that when the Stock column says Out of stock.
+          ...(stockStatus === "outofstock" ? { manage_stock: false } : {}),
           description: row.description || undefined,
           meta_data: metaData.length > 0 ? metaData : undefined,
         });
