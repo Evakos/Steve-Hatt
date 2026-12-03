@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Image from "next/image";
+import { isOutOfSeason } from "@/lib/out-of-season";
 import Link from "next/link";
 import type { Product } from "@/lib/products";
 import { christmasAmount } from "@/components/christmas-price-line";
@@ -128,6 +129,14 @@ export default function ShopGrid({ products }: Props) {
                   style={{ borderRadius: "2px" }}
                 >
                   Sold out
+                </span>
+              )}
+              {isOutOfSeason(p.slug) && (
+                <span
+                  className="absolute right-2 top-2 bg-[#1f7a4d] px-2 py-1 text-[10px] font-medium tracking-wide text-white uppercase"
+                  style={{ borderRadius: "2px" }}
+                >
+                  Out of Season
                 </span>
               )}
             </div>
