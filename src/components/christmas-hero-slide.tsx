@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { fulfilmentAction } from "@/lib/christmas-fulfilment";
 
-/** Snowflake particle for the falling snow effect. */
-function Snowflake({ x, y, size, opacity, duration, delay, drift, style, points }: {
+/** Snowflake particle for the falling snow effect (white snowflake PNG). */
+function Snowflake({ x, y, size, opacity, duration, delay, drift, style }: {
   x: number;
   y: number;
   size: number;
@@ -16,26 +16,28 @@ function Snowflake({ x, y, size, opacity, duration, delay, drift, style, points 
   delay: number;
   drift: number;
   style?: React.CSSProperties & Record<string, string | number>;
-  points: number;
 }) {
   const combinedStyle = {
     left: `${x}%`,
     top: `${y}%`,
     width: size,
     height: size,
-    background: "white",
     opacity,
     animation: `snow-fall ${duration}s linear ${delay}s infinite`,
     transform: "translate(-50%, -50%)",
     willChange: "transform, opacity",
-    clipPath: points === 6
-      ? "polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)"
-      : "polygon(50% 0%, 80% 38%, 100% 38%, 85% 60%, 95% 100%, 50% 75%, 5% 100%, 15% 60%, 0% 38%, 20% 38%)",
     ...style,
-  };
+  } as React.CSSProperties;
 
   return (
-    <div className="absolute pointer-events-none" style={combinedStyle} />
+    <img
+      src="/snowflake.png"
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className="pointer-events-none absolute select-none"
+      style={combinedStyle}
+    />
   );
 }
 
@@ -59,7 +61,6 @@ export default function ChristmasHeroSlide({ when, fulfilment, lastDay, proof }:
     duration: number;
     delay: number;
     drift: number;
-    points: number;
   }>>([]);
 
   useEffect(() => {
@@ -68,12 +69,11 @@ export default function ChristmasHeroSlide({ when, fulfilment, lastDay, proof }:
       const flakes = Array.from({ length: 25 }, () => ({
         x: Math.random() * 100,
         y: Math.random() * -20, // Start slightly above viewport
-        size: Math.random() * 6 + 5, // 5-11px
-        opacity: Math.random() * 0.4 + 0.4, // 0.4-0.8
+        size: Math.random() * 12 + 10, // 10-22px (detailed flake needs size to read)
+        opacity: Math.random() * 0.4 + 0.5, // 0.5-0.9
         duration: Math.random() * 15 + 25, // 25-40s (slower, smoother)
         delay: Math.random() * 5, // 0-5s stagger
         drift: (Math.random() - 0.5) * 100, // -50 to 50px drift (less extreme)
-        points: Math.random() > 0.5 ? 6 : 8,
       }));
       setSnowflakes(flakes);
     }, 3000); // Start snow ~3s after mount (after text at ~1.6-1.9s, tree at ~2.5s)
