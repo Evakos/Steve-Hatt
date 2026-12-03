@@ -85,8 +85,10 @@ export interface WooOrderLineItemInput {
   product_id: number;
   variation_id?: number;
   quantity: number;
-  /** Set together to override the line's price when capturing the final weighed amount -
-   * WooCommerce recalculates the order total from these on save. */
+  /** Unit price for the line. Without this WooCommerce falls back to the product's base price
+   * (the per-kg price), which is wrong for per-kg items - it ignores the chosen/estimated weight. */
+  price?: string;
+  /** Line totals (unit price x quantity). Setting these (with price) keeps the order total right. */
   subtotal?: string;
   total?: string;
   meta_data?: { key: string; value: string }[];
