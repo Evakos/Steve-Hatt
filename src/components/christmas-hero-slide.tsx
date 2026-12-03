@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { fulfilmentAction } from "@/lib/christmas-fulfilment";
 
-/** Snowflake particle for the falling snow effect (white snowflake PNG). */
+/** Snowflake particle for the falling snow effect (white snowflake SVG). */
 function Snowflake({ x, y, size, opacity, duration, delay, drift, style }: {
   x: number;
   y: number;
@@ -31,7 +31,7 @@ function Snowflake({ x, y, size, opacity, duration, delay, drift, style }: {
 
   return (
     <img
-      src="/snowflake.png"
+      src="/snowflake.svg"
       alt=""
       aria-hidden="true"
       draggable={false}
