@@ -144,6 +144,8 @@ export interface WooOrder {
   number: string;
   status: string;
   total: string;
+  /** Shipping total for the order (delivery fee), as WooCommerce returns it. */
+  shipping_total?: string;
   date_created: string;
   billing: WooOrderBilling;
   /** Delivery address - for delivery orders this mirrors billing (see create-order-from-payment.ts). */
