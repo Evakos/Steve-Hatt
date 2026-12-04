@@ -10,6 +10,7 @@ import {
   CalendarDays,
   MessageSquareText,
   Megaphone,
+  Users,
   ExternalLink,
   LogOut,
   Menu,
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/contact-messages", label: "Contact Messages", icon: MessageSquareText },
   { href: "/admin/marketing", label: "Marketing", icon: Megaphone },
+  { href: "/admin/staff", label: "Staff & Roles", icon: Users },
   { href: "/admin/site-settings", label: "Messages & Hours", icon: MessageSquareText },
   { href: "/admin/guide", label: "Guide", icon: BookOpen },
 ] as const;
