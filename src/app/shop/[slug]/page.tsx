@@ -57,14 +57,11 @@ export default async function ProductPage({
       {/* Product detail */}
       <section className="bg-cream">
         <div className="mx-auto max-w-6xl px-6 pt-8 pb-12">
-          <div className="mb-6 flex flex-wrap items-center gap-3">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
             {product.outOfSeason && (
-              <div
-                className="min-w-0 flex-1 bg-[#1f7a4d]/10 px-4 py-2.5 text-center text-xs font-semibold tracking-wide text-[#1f7a4d] uppercase"
-                style={{ borderRadius: "5px" }}
-              >
+              <p className="text-xs font-semibold tracking-wide whitespace-nowrap text-[#1f7a4d] uppercase">
                 This product is out of season, please check back later
-              </div>
+              </p>
             )}
             <Link
               href="/shop"
