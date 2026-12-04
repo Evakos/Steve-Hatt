@@ -16,7 +16,7 @@ export function SortBar({ current }: { current: SortId }) {
   }
 
   return (
-    <div className="mt-4">
+    <div className="w-full sm:w-auto">
       {/* Mobile: dropdown */}
       <label className="flex items-center gap-2 sm:hidden">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-text-light">Sort by</span>

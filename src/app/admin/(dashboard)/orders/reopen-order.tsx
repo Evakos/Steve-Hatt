@@ -42,7 +42,7 @@ export function ReopenOrder() {
   }
 
   return (
-    <form onSubmit={run} className="mt-3 flex flex-wrap items-center gap-2">
+    <form onSubmit={run} className="ml-auto flex flex-wrap items-center gap-2">
       <input
         type="number"
         value={num}

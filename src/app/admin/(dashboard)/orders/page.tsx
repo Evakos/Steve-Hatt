@@ -37,8 +37,10 @@ export default async function AdminOrdersPage({
       <p className="mt-1 text-sm text-text-light">
         Paid orders ready to prepare. Pending Christmas pre-orders show here only if there are any.
       </p>
-      <SortBar current={sort} />
-      <ReopenOrder />
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <SortBar current={sort} />
+        <ReopenOrder />
+      </div>
 
       <div className="mt-5 space-y-5">
         {/* Only shown when something is actually held, so the capture explanation never appears for nothing. */}
