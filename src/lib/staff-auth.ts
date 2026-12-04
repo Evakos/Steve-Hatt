@@ -114,3 +114,21 @@ export async function isStaffAuthenticated(): Promise<boolean> {
 
 export const STAFF_COOKIE_NAME = COOKIE_NAME;
 export const STAFF_SESSION_TTL_MS = SESSION_TTL_MS;
+
+/** Finds a configured admin user by email (for login links / invites). */
+export function findAdminUser(email: string): AdminSession | null {
+  const user = adminUsers().find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+  return user ? { email: user.email, name: user.name, role: user.role } : null;
+}
+
+/** A signed, expiring link that signs a known admin in directly (no password). */
+export function createLoginLink(email: string, ttlMs = 24 * 60 * 60 * 1000): string {
+  const exp = Date.now() + ttlMs;
+  const sig = sign(`login-as:${email.toLowerCase()}:${exp}`);
+  return `/admin/login-as?e=${encodeURIComponent(email)}&exp=${exp}&sig=${sig}`;
+}
+
+export function verifyLoginLink(email: string, exp: number, sig: string): boolean {
+  if (!Number.isFinite(exp) || exp < Date.now()) return false;
+  return safeEqual(sign(`login-as:${email.toLowerCase()}:${exp}`), sig);
+}

@@ -25,7 +25,7 @@ export function proxy(request: NextRequest) {
     // Login must be reachable without a session; logout must also work when the cookie is
     // missing or already expired, otherwise the user couldn't clear it. /admin/sso is where WordPress
     // sends a signed-in administrator, and checks its own signed token.
-    if (pathname === "/admin/login" || pathname === "/api/admin/login" || pathname === "/api/admin/logout" || pathname === "/admin/sso") {
+    if (pathname === "/admin/login" || pathname === "/api/admin/login" || pathname === "/api/admin/logout" || pathname === "/admin/sso" || pathname === "/admin/login-as") {
       return NextResponse.next();
     }
     const cookie = request.cookies.get(STAFF_COOKIE_NAME)?.value;

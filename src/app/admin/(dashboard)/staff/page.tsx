@@ -1,5 +1,6 @@
 import { getServerEnv } from "@/lib/env";
 import { getAdminSession } from "@/lib/staff-auth";
+import { LoginLinkButton } from "./login-link-button";
 import { ShieldCheck, Users } from "lucide-react";
 
 interface Row {
@@ -84,6 +85,11 @@ export default async function StaffRolesPage() {
                     >
                       {u.role}
                     </span>
+                    {session?.role === "super_admin" && (
+                      <div className="mt-1">
+                        <LoginLinkButton email={u.email} />
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))
