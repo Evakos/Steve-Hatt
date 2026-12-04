@@ -7,8 +7,6 @@ import { DeliveryBox, Field, OrderBody, OrderTile, OrderTop, orderMeta, parseWoo
 import { CustomerNote } from "./customer-note";
 import { SLIP_LOGO_DATA_URL } from "./slip-logo";
 
-const WP_ADMIN_URL = "https://api.stevehattfishmongers.co.uk/wp-admin";
-
 // Pay360 authorisations expire 7 days after creation by default - after that, Capture (and
 // Cancel) both fail (docs.pay360.com/cards/authorisations). Order date_created is a reliable
 // proxy for "when the hold was placed" since the WooCommerce order is only ever created right
@@ -36,6 +34,7 @@ export default function CaptureOrderCard({ order }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refunded, setRefunded] = useState(false);
+  const [refunding, setRefunding] = useState(false);
 
   const finalTotal = Object.values(amounts).reduce((sum, v) => sum + (parseWooPrice(v) || 0), 0);
   // Deposit orders already collected a lump sum at checkout - only the balance needs capturing now.
@@ -68,9 +67,28 @@ export default function CaptureOrderCard({ order }: Props) {
     }
   }
 
-  function openWpOrder() {
-    window.open(`${WP_ADMIN_URL}/post.php?post=${order.id}&action=edit`, "_blank", "noopener,noreferrer");
-    setRefunded(true);
+  async function handleRefund() {
+    if (!window.confirm(`Refund £${order.total} via WooCommerce? This processes a real refund to the customer.`)) return;
+    setRefunding(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/refund", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setRefunded(true);
+        router.refresh();
+      } else {
+        setError(data.error ?? "Refund failed — you may need to refund in WordPress.");
+      }
+    } catch {
+      setError("Network error — try again, or refund in WordPress.");
+    } finally {
+      setRefunding(false);
+    }
   }
 
   function openPrintSlip() {
@@ -354,12 +372,12 @@ export default function CaptureOrderCard({ order }: Props) {
             </button>
             <button
               type="button"
-              onClick={openWpOrder}
-              disabled={refunded}
+              onClick={handleRefund}
+              disabled={refunded || refunding}
               className="w-full whitespace-nowrap bg-red-600 px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 @[20rem]:flex-1"
               style={{ borderRadius: "6px" }}
             >
-              {refunded ? "Refunded" : "Refund"}
+              {refunded ? "Refunded" : refunding ? "Refunding…" : "Refund"}
             </button>
           </div>
           {error && <p className="text-xs text-red-600">{error}</p>}

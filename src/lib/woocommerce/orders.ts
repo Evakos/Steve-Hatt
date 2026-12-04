@@ -63,6 +63,19 @@ export async function updateWooOrder(id: number, input: WooOrderInput): Promise<
   return wooFetch<WooOrder>(`orders/${id}`, { method: "PUT", body: input });
 }
 
+/** Creates a refund on the order via WooCommerce (which processes it through the payment gateway,
+ * exactly like the WP admin refund screen). `apiRefund: true` asks WooCommerce to refund the card
+ * through the gateway; the amount is the amount to refund. */
+export async function createWooRefund(
+  orderId: number,
+  input: { amount: string; reason?: string; apiRefund?: boolean }
+): Promise<{ id: number; amount: string; reason?: string }> {
+  return wooFetch(`orders/${orderId}/refunds`, {
+    method: "POST",
+    body: { amount: input.amount, reason: input.reason ?? "", api_refund: input.apiRefund ?? true },
+  });
+}
+
 /** Order history shown on /account - only orders placed while signed in (guest checkout orders
  * have no customer_id, so they never show up here). */
 export async function listCustomerOrders(customerId: number): Promise<WooOrder[]> {

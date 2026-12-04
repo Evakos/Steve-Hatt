@@ -7,8 +7,6 @@ import { DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMe
 import { CustomerNote } from "./customer-note";
 import { SLIP_LOGO_DATA_URL } from "./slip-logo";
 
-const WP_ADMIN_URL = "https://api.stevehattfishmongers.co.uk/wp-admin";
-
 interface Props {
   order: WooOrder;
 }
@@ -21,6 +19,7 @@ export default function CompleteOrderCard({ order }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refunded, setRefunded] = useState(false);
+  const [refunding, setRefunding] = useState(false);
 
   async function handleComplete() {
     setSubmitting(true);
@@ -44,9 +43,28 @@ export default function CompleteOrderCard({ order }: Props) {
     }
   }
 
-  function openWpOrder() {
-    window.open(`${WP_ADMIN_URL}/post.php?post=${order.id}&action=edit`, "_blank", "noopener,noreferrer");
-    setRefunded(true);
+  async function handleRefund() {
+    if (!window.confirm(`Refund £${order.total} via WooCommerce? This processes a real refund to the customer.`)) return;
+    setRefunding(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/refund", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setRefunded(true);
+        router.refresh();
+      } else {
+        setError(data.error ?? "Refund failed — you may need to refund in WordPress.");
+      }
+    } catch {
+      setError("Network error — try again, or refund in WordPress.");
+    } finally {
+      setRefunding(false);
+    }
   }
 
   function openPrintSlip() {
@@ -272,12 +290,12 @@ export default function CompleteOrderCard({ order }: Props) {
             </button>
             <button
               type="button"
-              onClick={openWpOrder}
-              disabled={refunded}
+              onClick={handleRefund}
+              disabled={refunded || refunding}
               className="w-full whitespace-nowrap bg-red-600 px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 @[20rem]:flex-1"
               style={{ borderRadius: "6px" }}
             >
-              {refunded ? "Refunded" : "Refund"}
+              {refunded ? "Refunded" : refunding ? "Refunding…" : "Refund"}
             </button>
           </div>
         </div>
