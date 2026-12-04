@@ -19,7 +19,7 @@ function adminUsers(): Row[] {
       .map((u) => ({
         email: (u as Row).email,
         name: (u as Row).name || (u as Row).email,
-        role: (u as Row).role === "owner" ? "owner" : "staff",
+        role: (u as Row).role === "owner" || (u as Row).role === "super_admin" ? (u as Row).role : "staff",
       }));
   } catch {
     return [];

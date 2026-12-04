@@ -6,7 +6,7 @@ import { getServerEnv } from "@/lib/env";
 const COOKIE_NAME = "staff_session";
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 
-export type AdminRole = "owner" | "staff";
+export type AdminRole = "owner" | "staff" | "super_admin";
 
 export interface AdminSession {
   email: string;
@@ -34,7 +34,7 @@ function adminUsers(): AdminUser[] {
           !!u &&
           typeof (u as AdminUser).email === "string" &&
           typeof (u as AdminUser).password === "string" &&
-          ((u as AdminUser).role === "owner" || (u as AdminUser).role === "staff")
+          ((u as AdminUser).role === "owner" || (u as AdminUser).role === "staff" || (u as AdminUser).role === "super_admin")
       )
       .map((u) => ({ email: u.email, name: u.name || u.email, role: u.role, password: u.password }));
   } catch {
@@ -76,7 +76,7 @@ function parseSession(value: string | undefined | null): AdminSession | null {
   if (!safeEqual(sign(`${expiryStr}.${payload}`), signature)) return null;
   try {
     const obj = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Partial<AdminSession>;
-    if (obj && typeof obj.email === "string" && (obj.role === "owner" || obj.role === "staff")) {
+    if (obj && typeof obj.email === "string" && (obj.role === "owner" || obj.role === "staff" || obj.role === "super_admin")) {
       return { email: obj.email, name: obj.name || obj.email, role: obj.role };
     }
   } catch {

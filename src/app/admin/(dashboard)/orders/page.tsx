@@ -33,7 +33,7 @@ export default async function AdminOrdersPage({
   );
 
   const session = await getAdminSession();
-  const canRefund = session?.role === "owner";
+  const canRefund = session?.role === "owner" || session?.role === "super_admin";
   const confirming = session?.name || session?.email || "";
 
   return (

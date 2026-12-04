@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   }
 
   const session = await getAdminSession();
-  if (!session || session.role !== "owner") {
+  if (!session || session.role === "staff") {
     return NextResponse.json({ error: "Only an owner can issue refunds." }, { status: 403 });
   }
 
