@@ -59,10 +59,10 @@ export default async function ProductPage({
         <div className="mx-auto max-w-6xl px-6 pt-8 pb-12">
           {product.outOfSeason && (
             <div
-              className="mb-6 w-full bg-navy px-4 py-2.5 text-center text-xs font-semibold tracking-wide text-white uppercase"
+              className="mb-6 w-full border border-[#1f7a4d]/30 bg-[#1f7a4d]/10 px-4 py-2.5 text-center text-xs font-semibold tracking-wide text-[#1f7a4d] uppercase"
               style={{ borderRadius: "5px" }}
             >
-              This product is out of season &mdash; please check back later
+              This product is out of season, please check back later
             </div>
           )}
           <div className="grid gap-8 md:grid-cols-[1fr_1fr]">
