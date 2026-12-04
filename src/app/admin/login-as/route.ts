@@ -6,6 +6,7 @@ import {
   STAFF_COOKIE_NAME,
   STAFF_SESSION_TTL_MS,
 } from "@/lib/staff-auth";
+import { recordAdminLogin } from "@/lib/admin-stats";
 
 /** Signs a known admin in from a super-admin-generated link (no password). */
 export async function GET(request: Request) {
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
   const user = findAdminUser(email);
   if (!user) return NextResponse.redirect(new URL("/admin/login", url.origin));
 
+  await recordAdminLogin(user.email);
   const response = NextResponse.redirect(new URL("/admin/orders", url.origin));
   response.cookies.set(STAFF_COOKIE_NAME, createSessionCookieValue(user), {
     httpOnly: true,

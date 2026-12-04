@@ -1,6 +1,7 @@
 import { getServerEnv } from "@/lib/env";
 import { getAdminSession } from "@/lib/staff-auth";
 import { LoginLinkButton } from "./login-link-button";
+import { getAdminLastLogins } from "@/lib/admin-stats";
 import { ShieldCheck, Users } from "lucide-react";
 
 interface Row {
@@ -30,6 +31,7 @@ function adminUsers(): Row[] {
 export default async function StaffRolesPage() {
   const session = await getAdminSession();
   const users = adminUsers();
+  const lastLogins = await getAdminLastLogins();
   const ssoOwners = (getServerEnv().SHOP_SSO_OWNER_USERS ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -64,12 +66,13 @@ export default async function StaffRolesPage() {
               <th className="px-3 py-2">Name</th>
               <th className="px-3 py-2">Email</th>
               <th className="px-3 py-2">Role</th>
+              <th className="px-3 py-2">Last sign-in</th>
             </tr>
           </thead>
           <tbody>
             {users.length === 0 ? (
               <tr>
-                <td className="px-3 py-3 text-text-light" colSpan={3}>
+                <td className="px-3 py-3 text-text-light" colSpan={4}>
                   No individual admin logins configured. (Shared staff password still works as staff.)
                 </td>
               </tr>
@@ -90,6 +93,11 @@ export default async function StaffRolesPage() {
                         <LoginLinkButton email={u.email} />
                       </div>
                     )}
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap text-text-light">
+                    {lastLogins[u.email.toLowerCase()]
+                      ? new Date(lastLogins[u.email.toLowerCase()]).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })
+                      : "—"}
                   </td>
                 </tr>
               ))

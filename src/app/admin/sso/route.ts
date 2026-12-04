@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSessionCookieValue, STAFF_COOKIE_NAME, STAFF_SESSION_TTL_MS, type AdminSession } from "@/lib/staff-auth";
+import { recordAdminLogin } from "@/lib/admin-stats";
 
 /**
  * Signs a staff member in from WordPress. The "Shop admin" menu in wp-admin sends the logged-in
@@ -48,6 +49,7 @@ export async function GET(request: Request) {
   const isOwner = [u, e].filter(Boolean).some((x) => owners.includes(x.toLowerCase()));
   const session: AdminSession = { email: e || u || "wp-user", name: n || u || "WordPress user", role: isOwner ? "owner" : "staff" };
 
+  await recordAdminLogin(session.email);
   const response = NextResponse.redirect(new URL(to, url.origin));
   response.cookies.set(STAFF_COOKIE_NAME, createSessionCookieValue(session), {
     httpOnly: true,

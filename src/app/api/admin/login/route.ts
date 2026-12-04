@@ -7,6 +7,7 @@ import {
   STAFF_SESSION_TTL_MS,
   type AdminSession,
 } from "@/lib/staff-auth";
+import { recordAdminLogin } from "@/lib/admin-stats";
 
 export async function POST(request: Request) {
   const { email, password } = await request.json().catch(() => ({ email: "", password: "" }));
@@ -26,6 +27,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Incorrect email or password" }, { status: 401 });
   }
 
+  await recordAdminLogin(session.email);
   const response = NextResponse.json({ ok: true, role: session.role });
   response.cookies.set(STAFF_COOKIE_NAME, createSessionCookieValue(session), {
     httpOnly: true,
