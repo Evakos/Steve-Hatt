@@ -4,12 +4,16 @@ import { isStaffAuthenticated } from "@/lib/staff-auth";
 import { getWooOrder, createWooRefund } from "@/lib/woocommerce/orders";
 import { sendRefundEmail } from "@/lib/email/send-order-confirmation";
 
-const schema = z.object({ orderId: z.number().int().positive() });
+const schema = z.object({
+  orderId: z.number().int().positive(),
+  /** Amount to refund. Omit to refund the full captured amount. Supports partial refunds. */
+  amount: z.number().positive().optional(),
+});
 
 /**
  * Refunds an order by creating a WooCommerce refund (which processes it through the payment
  * gateway, exactly like the WP admin refund screen - so we don't need to talk to Pay360 directly).
- * Refunds the captured amount (or the authorised/order total). Staff-only.
+ * Refunds the requested amount (partial) or the full captured/authorised amount. Staff-only.
  */
 export async function POST(request: Request) {
   if (!(await isStaffAuthenticated())) {
@@ -28,10 +32,19 @@ export async function POST(request: Request) {
 
   const meta = Object.fromEntries(order.meta_data.map((m) => [m.key, m.value]));
   const raw = meta["_cardstream_captured_amount"] || meta["_cardstream_authorised_amount"] || order.total;
-  const amount = String(raw).replace(/[^0-9.]/g, "");
-  if (!amount || Number(amount) <= 0) {
+  const max = Number(String(raw).replace(/[^0-9.]/g, ""));
+  if (!Number.isFinite(max) || max <= 0) {
     return NextResponse.json({ error: "No refundable amount found for this order." }, { status: 400 });
   }
+
+  const requested = parsed.data.amount ?? max;
+  if (!Number.isFinite(requested) || requested <= 0) {
+    return NextResponse.json({ error: "Enter a refund amount greater than zero." }, { status: 400 });
+  }
+  if (requested > max + 0.005) {
+    return NextResponse.json({ error: `Refund can't exceed £${max.toFixed(2)} for this order.` }, { status: 400 });
+  }
+  const amount = requested.toFixed(2);
 
   try {
     const refund = await createWooRefund(order.id, { amount, reason: "Refund from admin orders", apiRefund: true });

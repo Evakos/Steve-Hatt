@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { WooOrder } from "@/lib/woocommerce/types";
 import { DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase, isNotYetDue } from "./order-parts";
 import { CustomerNote } from "./customer-note";
+import { RefundDialog } from "./refund-dialog";
 import { SLIP_LOGO_DATA_URL } from "./slip-logo";
 
 interface Props {
@@ -19,7 +20,7 @@ export default function CompleteOrderCard({ order }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refunded, setRefunded] = useState(false);
-  const [refunding, setRefunding] = useState(false);
+  const [refundOpen, setRefundOpen] = useState(false);
 
   async function handleComplete() {
     setSubmitting(true);
@@ -43,36 +44,6 @@ export default function CompleteOrderCard({ order }: Props) {
     }
   }
 
-  async function handleRefund() {
-    const typed = window.prompt(
-      `This refunds £${order.total} for order #${order.number} immediately (real money).\n\nTo confirm, type the order number "${order.number}":`
-    );
-    if (typed === null) return; // cancelled
-    if (typed.trim() !== String(order.number)) {
-      setError("Refund cancelled — the order number you typed didn't match.");
-      return;
-    }
-    setRefunding(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/admin/refund", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId: order.id }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok) {
-        setRefunded(true);
-        router.refresh();
-      } else {
-        setError(data.error ?? "Refund failed — you may need to refund in WordPress.");
-      }
-    } catch {
-      setError("Network error — try again, or refund in WordPress.");
-    } finally {
-      setRefunding(false);
-    }
-  }
 
   function openPrintSlip() {
     const isDelivery = orderMeta(order, "_checkout_fulfilment_type") === "delivery";
@@ -297,16 +268,25 @@ export default function CompleteOrderCard({ order }: Props) {
             </button>
             <button
               type="button"
-              onClick={handleRefund}
-              disabled={refunded || refunding}
+              onClick={() => setRefundOpen(true)}
+              disabled={refunded}
               className="w-full whitespace-nowrap bg-red-600 px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 @[20rem]:flex-1"
               style={{ borderRadius: "6px" }}
             >
-              {refunded ? "Refunded" : refunding ? "Refunding…" : "Refund"}
+              {refunded ? "Refunded" : "Refund"}
             </button>
           </div>
         </div>
       </OrderBody>
+        <RefundDialog
+        order={order}
+        open={refundOpen}
+        onClose={() => setRefundOpen(false)}
+        onRefunded={() => {
+          setRefunded(true);
+          router.refresh();
+        }}
+      />
     </OrderTile>
   );
 }
