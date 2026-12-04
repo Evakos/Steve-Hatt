@@ -20,7 +20,9 @@ async function fetchVariationsIfVariable(wooProduct: WooProduct): Promise<WooPro
 export async function getAllProducts(): Promise<Product[]> {
   const wooProducts = await wooFetch<WooProduct[]>("products", {
     searchParams: { per_page: 100, status: "publish" },
-    next: { revalidate: 120, tags: [PRODUCTS_TAG] },
+    // Always fresh so stock/stickers (e.g. "Out of Season") reflect changes immediately; product
+    // stock toggles are infrequent, and a small catalogue makes this cheap.
+    next: { revalidate: 0 },
   });
 
   return Promise.all(
@@ -31,7 +33,7 @@ export async function getAllProducts(): Promise<Product[]> {
 export async function getProductBySlug(slug: string): Promise<Product | undefined> {
   const matches = await wooFetch<WooProduct[]>("products", {
     searchParams: { slug },
-    next: { revalidate: 120, tags: [PRODUCTS_TAG] },
+    next: { revalidate: 0 },
   });
   const wooProduct = matches[0];
   if (!wooProduct) return undefined;
