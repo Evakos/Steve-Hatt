@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isStaffAuthenticated } from "@/lib/staff-auth";
 import { getWooOrder, createWooRefund } from "@/lib/woocommerce/orders";
+import { sendRefundEmail } from "@/lib/email/send-order-confirmation";
 
 const schema = z.object({ orderId: z.number().int().positive() });
 
@@ -34,6 +35,17 @@ export async function POST(request: Request) {
 
   try {
     const refund = await createWooRefund(order.id, { amount, reason: "Refund from admin orders", apiRefund: true });
+    // Confirm to the customer by email (best-effort; a mail failure mustn't fail the refund).
+    try {
+      await sendRefundEmail({
+        to: order.billing.email,
+        customerName: order.billing.first_name,
+        orderNumber: order.number,
+        amount: Number(refund.amount ?? amount),
+      });
+    } catch (err) {
+      console.error("Refund email failed", err);
+    }
     return NextResponse.json({
       status: "refunded",
       orderId: order.id,

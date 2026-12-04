@@ -1,5 +1,5 @@
 import "server-only";
-import { sendOrderEmail } from "./send";
+import { sendEmail, sendOrderEmail } from "./send";
 import type { RepricedOrder } from "@/lib/checkout/reprice";
 import type { DeliveryDetails } from "@/lib/checkout/delivery-address";
 import { dayNoteFor, hoursLineFor } from "@/lib/checkout/closing-note";
@@ -379,4 +379,28 @@ export async function sendExpiringAuthAlert(input: ExpiringAuthAlertInput) {
   } catch (err) {
     console.error("Failed to send expiring-auth alert email", err);
   }
+}
+
+export interface RefundEmailInput {
+  to: string;
+  customerName: string;
+  orderNumber: string;
+  amount: number;
+}
+
+/** Confirms to the customer that a refund has been issued (sent after an in-app refund succeeds). */
+export async function sendRefundEmail(input: RefundEmailInput): Promise<void> {
+  const { to, customerName, orderNumber, amount } = input;
+  const html = await emailShell(`
+    ${emailHeading(`Order #${orderNumber} refunded`)}
+    <p>Hi ${customerName}, we've refunded <strong>&pound;${amount.toFixed(2)}</strong> for order #${orderNumber}.</p>
+    <p>The refund goes back to your original payment card and usually appears within 3 to 5 working days.</p>
+    ${emailNotice(`If you have any questions about this refund, please call the shop on 020 7226 3963 and quote order #${orderNumber}.`)}
+  `);
+  await sendEmail({
+    from: `Steve Hatt Fishmongers <${FROM_ADDRESS}>`,
+    to,
+    subject: `Order #${orderNumber} refunded`,
+    html,
+  });
 }
