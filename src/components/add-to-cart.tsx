@@ -159,6 +159,7 @@ export default function AddToCart({ product }: Props) {
       )}
 
       {christmasActive &&
+        product.stockStatus !== "outofstock" &&
         !product.excludedFromChristmas &&
         selectedSizeOption?.christmasPrice &&
         selectedSizeOption.christmasPrice !== selectedSizeOption.price && (
