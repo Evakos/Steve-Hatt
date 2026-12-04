@@ -351,6 +351,11 @@ export async function runProductSync(request: Request, options: { recordId?: str
     const stockRaw = row["Stock"];
     let stockStatus: "instock" | "outofstock" | "onbackorder" | undefined;
     let outOfSeason = false;
+    // Numeric stock level (optional). When set and the product isn't manually marked out of
+    // stock/season, WooCommerce manages stock and derives in/out from the quantity (0 = sold out).
+    const qtyRaw = (row["Stock quantity"] ?? "").trim();
+    const qty = qtyRaw !== "" ? Number(qtyRaw) : undefined;
+    const hasQty = qty !== undefined && Number.isFinite(qty) && qty >= 0;
     if (stockRaw) {
       const normalisedStock = stockRaw.trim().toLowerCase();
       if (normalisedStock === "in stock" || normalisedStock === "instock") {
@@ -500,6 +505,23 @@ export async function runProductSync(request: Request, options: { recordId?: str
     // shows one without a picture. Its final state is the Status column, else published.
     const finalStatus = wooStatus ?? "publish";
 
+    const stockFields: {
+      stock_status?: "instock" | "outofstock" | "onbackorder";
+      manage_stock?: boolean;
+      stock_quantity?: number;
+    } = {};
+    if (stockStatus === "outofstock") {
+      // Manual out-of-stock / out-of-season overrides any quantity.
+      stockFields.stock_status = "outofstock";
+      stockFields.manage_stock = false;
+    } else if (hasQty) {
+      stockFields.stock_status = (qty as number) > 0 ? "instock" : "outofstock";
+      stockFields.manage_stock = true;
+      stockFields.stock_quantity = qty as number;
+    } else if (stockStatus) {
+      stockFields.stock_status = stockStatus;
+    }
+
     try {
       if (isNew) {
         const created = await createWooProduct({
@@ -508,7 +530,7 @@ export async function runProductSync(request: Request, options: { recordId?: str
           categories: categoryIds,
           regular_price: regularPrice ?? pricePerKg,
           status: "draft",
-          stock_status: stockStatus ?? "instock",
+          ...(Object.keys(stockFields).length ? stockFields : { stock_status: "instock" as const }),
           description: row.description || undefined,
           meta_data: metaData.length > 0 ? metaData : undefined,
         });
@@ -526,10 +548,7 @@ export async function runProductSync(request: Request, options: { recordId?: str
           categories: categoryIds,
           regular_price: regularPrice,
           status: wooStatus,
-          stock_status: stockStatus,
-          // Products with managed stock (a quantity) ignore a manual "out of stock" until quantity
-          // tracking is turned off, so do that when the Stock column says Out of stock.
-          ...(stockStatus === "outofstock" ? { manage_stock: false } : {}),
+          ...stockFields,
           description: row.description || undefined,
           meta_data: metaData.length > 0 ? metaData : undefined,
         });

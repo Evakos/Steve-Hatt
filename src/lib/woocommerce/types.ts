@@ -41,6 +41,8 @@ export interface WooProductInput {
   /** Turn off quantity tracking so a manual stock_status (Out of stock) is honoured even when the
    * product has managed stock. */
   manage_stock?: boolean;
+  /** Numeric stock level, synced from Airtable "Stock quantity". */
+  stock_quantity?: number;
   description?: string;
   meta_data?: { key: string; value: string }[];
 }
