@@ -350,12 +350,16 @@ export async function runProductSync(request: Request, options: { recordId?: str
     // Blank leaves WooCommerce's current stock status untouched.
     const stockRaw = row["Stock"];
     let stockStatus: "instock" | "outofstock" | "onbackorder" | undefined;
+    let outOfSeason = false;
     if (stockRaw) {
       const normalisedStock = stockRaw.trim().toLowerCase();
       if (normalisedStock === "in stock" || normalisedStock === "instock") {
         stockStatus = "instock";
       } else if (normalisedStock === "out of stock" || normalisedStock === "outofstock") {
         stockStatus = "outofstock";
+      } else if (normalisedStock === "out of season" || normalisedStock === "outofseason" || normalisedStock === "seasonal") {
+        stockStatus = "outofstock";
+        outOfSeason = true;
       } else if (normalisedStock === "on backorder" || normalisedStock === "onbackorder") {
         stockStatus = "onbackorder";
       } else {
@@ -364,7 +368,7 @@ export async function runProductSync(request: Request, options: { recordId?: str
           productId,
           title,
           status: "error",
-          message: `"Stock" column must be "In stock" or "Out of stock", got: ${stockRaw}`,
+          message: `"Stock" column must be "In stock", "Out of stock" or "Out of season", got: ${stockRaw}`,
         });
         continue;
       }
@@ -455,6 +459,7 @@ export async function runProductSync(request: Request, options: { recordId?: str
     if (row.origin) metaData.push({ key: META_KEYS.origin, value: row.origin });
     if (row.sustainability) metaData.push({ key: META_KEYS.sustainability, value: row.sustainability });
     if (row.storage) metaData.push({ key: META_KEYS.storage, value: row.storage });
+    if (stockRaw) metaData.push({ key: "_steve_hatt_out_of_season", value: outOfSeason ? "yes" : "" });
     if (excludedFromChristmas !== undefined) {
       metaData.push({ key: META_KEYS.excludedFromChristmas, value: String(excludedFromChristmas) });
     }

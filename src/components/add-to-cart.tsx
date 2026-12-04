@@ -49,6 +49,7 @@ export default function AddToCart({ product }: Props) {
   const [quantity, setQuantity] = useState(product.priceType === "per-piece" ? 6 : 1);
   const [added, setAdded] = useState(false);
   const outOfStock = product.stockStatus === "outofstock";
+  const outOfSeason = Boolean(product.outOfSeason);
   const prepTooltips = { ...defaultPrepTooltips, ...product.preparationNotes };
   // Christmas break (after 17th December until the new year): no online orders, so the button is
   // disabled. Product pages are static, so this asks the server in the browser (same endpoint as
@@ -219,8 +220,10 @@ export default function AddToCart({ product }: Props) {
           }`}
           style={{ borderRadius: "6px" }}
         >
-        {outOfStock ? (
+        {outOfSeason ? (
           "Out of Season"
+        ) : outOfStock ? (
+          "Out of stock"
         ) : ordersClosed ? (
           `Closed for orders until ${reopenLabel ?? "the new year"}`
         ) : needsPrep ? (

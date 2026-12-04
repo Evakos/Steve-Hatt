@@ -57,7 +57,7 @@ export default async function ProductPage({
       {/* Product detail */}
       <section className="bg-cream">
         <div className="mx-auto max-w-6xl px-6 pt-8 pb-12">
-          {product.stockStatus === "outofstock" && (
+          {product.outOfSeason && (
             <div
               className="mb-6 w-full bg-navy px-4 py-2.5 text-center text-xs font-semibold tracking-wide text-white uppercase"
               style={{ borderRadius: "5px" }}

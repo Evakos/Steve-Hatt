@@ -23,7 +23,8 @@ const META_KEYS = {
   christmasDeposit: "_steve_hatt_christmas_deposit", // per-product Christmas deposit (£ per unit)
   preOrderDelivery: "_steve_hatt_pre_order_delivery",
   weight: "_steve_hatt_weight", // pack size label shown beside the price, e.g. "Approx. 250g"
-  preparationNotes: "_steve_hatt_preparation_notes", // one "Option: what it means" line per preparation option
+  preparationNotes: "_steve_hatt_preparation_notes",
+  outOfSeason: "_steve_hatt_out_of_season", // "yes" when marked Out of season (distinct from plain out of stock) // one "Option: what it means" line per preparation option
 } as const;
 
 /** Turns the "Option: what it means" lines into a lookup, ignoring any line without a description. */
@@ -127,6 +128,7 @@ export function mapWooProductToProduct(wooProduct: WooProduct, variations: WooPr
     storage: readMeta(wooProduct.meta_data, META_KEYS.storage),
     stockStatus:
       wooProduct.stock_status === "outofstock" || wooProduct.stock_status === "onbackorder" ? wooProduct.stock_status : "instock",
+    outOfSeason: readMeta(wooProduct.meta_data, META_KEYS.outOfSeason) === "yes",
     sizeOptions,
     priceType,
     featuredFor: readMetaJsonArray(wooProduct.meta_data, META_KEYS.featuredFor),
