@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { isStaffAuthenticated } from "@/lib/staff-auth";
+import { isStaffAuthenticated, getAdminSession } from "@/lib/staff-auth";
 import AdminSidebar from "./admin-sidebar";
 
 /**
@@ -12,10 +12,11 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   if (!(await isStaffAuthenticated())) {
     redirect("/admin/login");
   }
+  const session = await getAdminSession();
 
   return (
     <div className="min-h-screen bg-cream lg:flex">
-      <AdminSidebar />
+      <AdminSidebar role={session?.role} />
       <main className="min-w-0 flex-1">
         <div className="w-full px-4 pb-10 pt-20 sm:px-6 lg:px-8 lg:py-10">{children}</div>
       </main>

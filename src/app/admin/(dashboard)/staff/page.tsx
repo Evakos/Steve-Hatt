@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getServerEnv } from "@/lib/env";
 import { getAdminSession } from "@/lib/staff-auth";
 import { LoginLinkButton } from "./login-link-button";
@@ -30,6 +31,7 @@ function adminUsers(): Row[] {
 
 export default async function StaffRolesPage() {
   const session = await getAdminSession();
+  if (session?.role !== "super_admin") redirect("/admin/orders");
   const users = adminUsers();
   const lastLogins = await getAdminLastLogins();
   const ssoOwners = (getServerEnv().SHOP_SSO_OWNER_USERS ?? "")

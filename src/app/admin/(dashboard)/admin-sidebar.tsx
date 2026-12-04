@@ -28,11 +28,12 @@ const NAV_ITEMS = [
   { href: "/admin/guide", label: "Guide", icon: BookOpen },
 ] as const;
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ role }: { role?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const [open, setOpen] = useState(false);
+  const items = NAV_ITEMS.filter(({ href }) => href !== "/admin/staff" || role === "super_admin");
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
@@ -63,7 +64,7 @@ export default function AdminSidebar() {
 
   const nav = (
     <nav className="mt-8 flex-1 space-y-1 overflow-y-auto">
-      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
