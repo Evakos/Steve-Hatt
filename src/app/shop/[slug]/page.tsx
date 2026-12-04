@@ -57,14 +57,22 @@ export default async function ProductPage({
       {/* Product detail */}
       <section className="bg-cream">
         <div className="mx-auto max-w-6xl px-6 pt-8 pb-12">
-          {product.outOfSeason && (
-            <div
-              className="mb-6 w-full border border-[#1f7a4d]/30 bg-[#1f7a4d]/10 px-4 py-2.5 text-center text-xs font-semibold tracking-wide text-[#1f7a4d] uppercase"
-              style={{ borderRadius: "5px" }}
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            {product.outOfSeason && (
+              <div
+                className="min-w-0 flex-1 bg-[#1f7a4d]/10 px-4 py-2.5 text-center text-xs font-semibold tracking-wide text-[#1f7a4d] uppercase"
+                style={{ borderRadius: "5px" }}
+              >
+                This product is out of season, please check back later
+              </div>
+            )}
+            <Link
+              href="/shop"
+              className="ml-auto shrink-0 text-sm text-text-light underline underline-offset-2 hover:text-navy"
             >
-              This product is out of season, please check back later
-            </div>
-          )}
+              Back to shop
+            </Link>
+          </div>
           <div className="grid gap-8 md:grid-cols-[1fr_1fr]">
             {/* Image */}
             <div className="relative aspect-5/4 overflow-hidden bg-white" style={{ borderRadius: '5px' }}>
@@ -76,9 +84,6 @@ export default async function ProductPage({
 
             {/* Details */}
             <div>
-              <Link href="/shop" className="mb-4 inline-block text-sm text-text-light underline underline-offset-2 hover:text-navy">
-                Back to shop
-              </Link>
               <span className="block text-xs tracking-widest text-text-light uppercase">{product.category}</span>
               <h1 className="mt-1.5 font-serif text-4xl font-bold text-navy">{product.name}</h1>
 
