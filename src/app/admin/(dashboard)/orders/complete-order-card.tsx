@@ -10,9 +10,11 @@ import { SLIP_LOGO_DATA_URL } from "./slip-logo";
 
 interface Props {
   order: WooOrder;
+  canRefund?: boolean;
+  confirming?: string;
 }
 
-export default function CompleteOrderCard({ order }: Props) {
+export default function CompleteOrderCard({ order, canRefund = false, confirming = "" }: Props) {
   const router = useRouter();
   const slotLabel = orderMeta(order, "_checkout_slot_label") as string | undefined;
   const notDue = isNotYetDue(order);
@@ -266,7 +268,8 @@ export default function CompleteOrderCard({ order }: Props) {
             >
               Print Slip
             </button>
-            <button
+            {canRefund && (
+<button
               type="button"
               onClick={() => setRefundOpen(true)}
               disabled={refunded}
@@ -275,11 +278,13 @@ export default function CompleteOrderCard({ order }: Props) {
             >
               {refunded ? "Refunded" : "Refund"}
             </button>
+)}
           </div>
         </div>
       </OrderBody>
         <RefundDialog
         order={order}
+        confirming={confirming}
         open={refundOpen}
         onClose={() => setRefundOpen(false)}
         onRefunded={() => {

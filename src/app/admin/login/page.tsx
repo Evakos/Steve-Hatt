@@ -6,6 +6,7 @@ import { Eye, EyeOff } from "lucide-react";
 
 export default function StaffLoginPage() {
   const router = useRouter();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,10 +20,10 @@ export default function StaffLoginPage() {
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ email, password }),
       });
       if (!res.ok) {
-        setError("Incorrect password");
+        setError("Incorrect email or password");
         setSubmitting(false);
         return;
       }
@@ -39,6 +40,15 @@ export default function StaffLoginPage() {
       <form onSubmit={handleSubmit} className="w-full max-w-sm border border-border bg-white p-6 shadow-sm" style={{ borderRadius: "20px" }}>
         <h1 className="font-serif text-xl font-bold text-navy">Staff Login</h1>
         <p className="mt-1 text-base text-text-light">Steve Hatt Fishmongers, order capture</p>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Email (owners)"
+          autoComplete="username"
+          className="mt-4 w-full border border-border px-3 py-2 text-base"
+          style={{ borderRadius: "10px" }}
+        />
         <div className="relative mt-4">
           <input
             type={showPassword ? "text" : "password"}

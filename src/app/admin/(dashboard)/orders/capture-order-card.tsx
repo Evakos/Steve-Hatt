@@ -17,9 +17,11 @@ const AUTH_WARNING_DAYS = 5;
 
 interface Props {
   order: WooOrder;
+  canRefund?: boolean;
+  confirming?: string;
 }
 
-export default function CaptureOrderCard({ order }: Props) {
+export default function CaptureOrderCard({ order, canRefund = false, confirming = "" }: Props) {
   const router = useRouter();
   const authorisedAmount = parseWooPrice(String(orderMeta(order, "_cardstream_authorised_amount") ?? order.total));
   const depositAmount = parseWooPrice(String(orderMeta(order, "_cardstream_deposit_amount") ?? "0"));
@@ -348,7 +350,8 @@ export default function CaptureOrderCard({ order }: Props) {
             >
               Print Slip
             </button>
-            <button
+            {canRefund && (
+<button
               type="button"
               onClick={() => setRefundOpen(true)}
               disabled={refunded}
@@ -357,12 +360,14 @@ export default function CaptureOrderCard({ order }: Props) {
             >
               {refunded ? "Refunded" : "Refund"}
             </button>
+)}
           </div>
           {error && <p className="text-xs text-red-600">{error}</p>}
         </div>
       </OrderBody>
         <RefundDialog
         order={order}
+        confirming={confirming}
         open={refundOpen}
         onClose={() => setRefundOpen(false)}
         onRefunded={() => {

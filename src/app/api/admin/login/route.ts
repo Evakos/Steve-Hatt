@@ -1,19 +1,33 @@
 import { NextResponse } from "next/server";
 import { getServerEnv } from "@/lib/env";
-import { createSessionCookieValue, STAFF_COOKIE_NAME, STAFF_SESSION_TTL_MS } from "@/lib/staff-auth";
+import {
+  verifyAdminCredentials,
+  createSessionCookieValue,
+  STAFF_COOKIE_NAME,
+  STAFF_SESSION_TTL_MS,
+  type AdminSession,
+} from "@/lib/staff-auth";
 
 export async function POST(request: Request) {
-  const { password } = await request.json().catch(() => ({ password: "" }));
+  const { email, password } = await request.json().catch(() => ({ email: "", password: "" }));
+  const pwd = typeof password === "string" ? password : "";
+  const mail = typeof email === "string" ? email.trim() : "";
 
-  // Simple constant-time-ish comparison isn't critical here (single shared password, not a
-  // per-user credential an attacker could target for account takeover), but there's no harm
-  // in just doing a direct compare since STAFF_PASSWORD isn't a secret derived from user data.
-  if (typeof password !== "string" || password !== getServerEnv().STAFF_PASSWORD) {
-    return NextResponse.json({ error: "Incorrect password" }, { status: 401 });
+  let session: AdminSession | null = null;
+  if (mail) {
+    // Per-user login (owners/staff from ADMIN_USERS).
+    session = verifyAdminCredentials(mail, pwd);
+  } else if (pwd === getServerEnv().STAFF_PASSWORD) {
+    // Legacy shop login (password only) - staff role, cannot refund.
+    session = { email: "shop", name: "Shop", role: "staff" };
   }
 
-  const response = NextResponse.json({ ok: true });
-  response.cookies.set(STAFF_COOKIE_NAME, createSessionCookieValue(), {
+  if (!session) {
+    return NextResponse.json({ error: "Incorrect email or password" }, { status: 401 });
+  }
+
+  const response = NextResponse.json({ ok: true, role: session.role });
+  response.cookies.set(STAFF_COOKIE_NAME, createSessionCookieValue(session), {
     httpOnly: true,
     secure: true,
     sameSite: "lax",

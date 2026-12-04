@@ -14,11 +14,13 @@ function refundableMax(order: WooOrder): number {
 /** In-app refund dialog: choose an amount (full or partial) and type the order number to confirm. */
 export function RefundDialog({
   order,
+  confirming,
   open,
   onClose,
   onRefunded,
 }: {
   order: WooOrder;
+  confirming?: string;
   open: boolean;
   onClose: () => void;
   onRefunded: () => void;
@@ -82,6 +84,7 @@ export function RefundDialog({
         <p className="mt-1 text-sm text-text-light">
           Up to <strong className="text-navy">£{max.toFixed(2)}</strong> can be refunded. This moves real money via WooCommerce/Pay360.
         </p>
+        {confirming && <p className="mt-1 text-xs text-text-light">Confirming as <strong className="text-navy">{confirming}</strong></p>}
 
         <label className="mt-4 block text-xs font-medium tracking-wide text-navy uppercase">Amount to refund (£)</label>
         <input

@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createSessionCookieValue, STAFF_COOKIE_NAME, STAFF_SESSION_TTL_MS } from "@/lib/staff-auth";
+import { createSessionCookieValue, STAFF_COOKIE_NAME, STAFF_SESSION_TTL_MS, type AdminSession } from "@/lib/staff-auth";
 
 /**
  * Signs a staff member in from WordPress. The "Shop admin" menu in wp-admin sends the logged-in
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   const actual = Buffer.from(signature);
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return toLogin(url.origin);
 
-  let data: { u?: unknown; exp?: unknown; to?: unknown };
+  let data: { u?: unknown; n?: unknown; e?: unknown; exp?: unknown; to?: unknown };
   try {
     data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
   } catch {
@@ -38,8 +38,18 @@ export async function GET(request: Request) {
   if (allowed.length > 0 && (typeof data.u !== "string" || !allowed.includes(data.u))) return toLogin(url.origin);
 
   const to = typeof data.to === "string" && /^\/admin(\/[A-Za-z0-9_\-/]*)?$/.test(data.to) ? data.to : "/admin";
+
+  // Identify the WP user so refunds can be restricted to owners (e.g. Tony). The WP plugin may send
+  // the username (u), display name (n) and optionally email (e); match owners by any of them.
+  const u = typeof data.u === "string" ? data.u : "";
+  const n = typeof data.n === "string" ? data.n : "";
+  const e = typeof data.e === "string" ? data.e : "";
+  const owners = (process.env.SHOP_SSO_OWNER_USERS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const isOwner = [u, e].filter(Boolean).some((x) => owners.includes(x.toLowerCase()));
+  const session: AdminSession = { email: e || u || "wp-user", name: n || u || "WordPress user", role: isOwner ? "owner" : "staff" };
+
   const response = NextResponse.redirect(new URL(to, url.origin));
-  response.cookies.set(STAFF_COOKIE_NAME, createSessionCookieValue(), {
+  response.cookies.set(STAFF_COOKIE_NAME, createSessionCookieValue(session), {
     httpOnly: true,
     secure: true,
     sameSite: "lax",

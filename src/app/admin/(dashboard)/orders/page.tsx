@@ -4,6 +4,7 @@ import CaptureOrderCard from "./capture-order-card";
 import CompleteOrderCard from "./complete-order-card";
 import { parseSort, sortOrders } from "./order-sort";
 import { SortBar } from "./sort-bar";
+import { getAdminSession } from "@/lib/staff-auth";
 import { ReopenOrder } from "./reopen-order";
 import PreOrderStatusCard from "./preorder-status-card";
 
@@ -31,6 +32,10 @@ export default async function AdminOrdersPage({
     sort
   );
 
+  const session = await getAdminSession();
+  const canRefund = session?.role === "owner";
+  const confirming = session?.name || session?.email || "";
+
   return (
     <div>
       <h1 className="font-serif text-2xl font-bold text-navy">Orders</h1>
@@ -54,7 +59,7 @@ export default async function AdminOrdersPage({
             </p>
             <div className="orders-grid mt-4">
               {pendingCapture.map((order) => (
-                <CaptureOrderCard key={order.id} order={order} />
+                <CaptureOrderCard key={order.id} order={order} canRefund={canRefund} confirming={confirming} />
               ))}
             </div>
           </section>
@@ -70,7 +75,7 @@ export default async function AdminOrdersPage({
           ) : (
             <div className={GRID}>
               {processing.map((order) => (
-                <CompleteOrderCard key={order.id} order={order} />
+                <CompleteOrderCard key={order.id} order={order} canRefund={canRefund} confirming={confirming} />
               ))}
             </div>
           )}

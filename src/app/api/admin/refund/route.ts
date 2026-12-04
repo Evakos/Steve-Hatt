@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isStaffAuthenticated } from "@/lib/staff-auth";
-import { getWooOrder, createWooRefund } from "@/lib/woocommerce/orders";
+import { isStaffAuthenticated, getAdminSession } from "@/lib/staff-auth";
+import { getWooOrder, createWooRefund, updateWooOrder } from "@/lib/woocommerce/orders";
 import { sendRefundEmail } from "@/lib/email/send-order-confirmation";
 
 const schema = z.object({
@@ -18,6 +18,11 @@ const schema = z.object({
 export async function POST(request: Request) {
   if (!(await isStaffAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const session = await getAdminSession();
+  if (!session || session.role !== "owner") {
+    return NextResponse.json({ error: "Only an owner can issue refunds." }, { status: 403 });
   }
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
@@ -59,6 +64,13 @@ export async function POST(request: Request) {
     } catch (err) {
       console.error("Refund email failed", err);
     }
+    // Audit: record who confirmed the refund and when.
+    await updateWooOrder(order.id, {
+      meta_data: [
+        { key: "_refund_confirmed_by", value: session.email },
+        { key: "_refund_confirmed_at", value: new Date().toISOString() },
+      ],
+    });
     return NextResponse.json({
       status: "refunded",
       orderId: order.id,

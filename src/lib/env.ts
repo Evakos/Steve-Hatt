@@ -39,6 +39,10 @@ const serverEnvSchema = z.object({
   // shop reads. Leave unset to reply to the From address (orders@).
   REPLY_TO_EMAIL: z.preprocess((v) => (v === "" ? undefined : v), z.email().optional()),
   STAFF_PASSWORD: z.string().min(1),
+  // Optional per-user admin logins: JSON [{email,name,role,password}] (role owner|staff).
+  ADMIN_USERS: z.string().optional(),
+  // WordPress usernames/emails allowed to act as 'owner' (can refund) when signed in via WP SSO.
+  SHOP_SSO_OWNER_USERS: z.string().optional(),
   STAFF_SESSION_SECRET: z.string().min(1),
   CUSTOMER_SESSION_SECRET: z.string().min(1),
   // Optional - the Pay360 sandbox (MITE) login, used while the admin "Payment mode" switch (Products
