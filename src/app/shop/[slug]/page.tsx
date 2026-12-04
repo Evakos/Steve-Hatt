@@ -58,12 +58,22 @@ export default async function ProductPage({
       <section className="bg-cream">
         <div className="mx-auto max-w-6xl px-6 pt-8 pb-12">
           <div className="grid gap-8 md:grid-cols-[1fr_1fr]">
-            {/* Image */}
-            <div className="relative aspect-5/4 overflow-hidden bg-white" style={{ borderRadius: '5px' }}>
-              <Image src={product.image} alt={product.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" priority />
-              <span className="absolute left-4 top-4 bg-lobster px-3 py-1.5 text-xs font-medium tracking-wide text-white uppercase" style={{ borderRadius: '2px' }}>
-                {product.tag}
-              </span>
+            {/* Image (with an out-of-season banner above it) */}
+            <div>
+              {product.stockStatus === "outofstock" && (
+                <div
+                  className="mb-3 w-full bg-navy px-4 py-2.5 text-center text-xs font-semibold tracking-wide text-white uppercase"
+                  style={{ borderRadius: "5px" }}
+                >
+                  This product is out of season &mdash; please check back later
+                </div>
+              )}
+              <div className="relative aspect-5/4 overflow-hidden bg-white" style={{ borderRadius: '5px' }}>
+                <Image src={product.image} alt={product.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" priority />
+                <span className="absolute left-4 top-4 bg-lobster px-3 py-1.5 text-xs font-medium tracking-wide text-white uppercase" style={{ borderRadius: '2px' }}>
+                  {product.tag}
+                </span>
+              </div>
             </div>
 
             {/* Details */}
