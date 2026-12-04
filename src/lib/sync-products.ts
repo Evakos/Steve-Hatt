@@ -351,11 +351,6 @@ export async function runProductSync(request: Request, options: { recordId?: str
     const stockRaw = row["Stock"];
     let stockStatus: "instock" | "outofstock" | "onbackorder" | undefined;
     let outOfSeason = false;
-    // Numeric stock level (optional). When set and the product isn't manually marked out of
-    // stock/season, WooCommerce manages stock and derives in/out from the quantity (0 = sold out).
-    const qtyRaw = (row["Stock quantity"] ?? "").trim();
-    const qty = qtyRaw !== "" ? Number(qtyRaw) : undefined;
-    const hasQty = qty !== undefined && Number.isFinite(qty) && qty >= 0;
     if (stockRaw) {
       const normalisedStock = stockRaw.trim().toLowerCase();
       if (normalisedStock === "in stock" || normalisedStock === "instock") {
@@ -505,22 +500,13 @@ export async function runProductSync(request: Request, options: { recordId?: str
     // shows one without a picture. Its final state is the Status column, else published.
     const finalStatus = wooStatus ?? "publish";
 
-    const stockFields: {
-      stock_status?: "instock" | "outofstock" | "onbackorder";
-      manage_stock?: boolean;
-      stock_quantity?: number;
-    } = {};
-    if (stockStatus === "outofstock") {
-      // Manual out-of-stock / out-of-season overrides any quantity.
-      stockFields.stock_status = "outofstock";
-      stockFields.manage_stock = false;
-    } else if (hasQty) {
-      stockFields.stock_status = (qty as number) > 0 ? "instock" : "outofstock";
-      stockFields.manage_stock = true;
-      stockFields.stock_quantity = qty as number;
-    } else if (stockStatus) {
-      stockFields.stock_status = stockStatus;
-    }
+    // Availability-only: never let WooCommerce manage/decrement stock (it can't decrement by
+    // weight). The Stock select is the source of truth; we mirror the status and keep manage_stock
+    // off so Woo never changes counts. "Stock quantity" in Airtable is ignored.
+    const stockFields: { stock_status?: "instock" | "outofstock" | "onbackorder"; manage_stock?: boolean } = {
+      manage_stock: false,
+    };
+    if (stockStatus) stockFields.stock_status = stockStatus;
 
     try {
       if (isNew) {
@@ -530,7 +516,8 @@ export async function runProductSync(request: Request, options: { recordId?: str
           categories: categoryIds,
           regular_price: regularPrice ?? pricePerKg,
           status: "draft",
-          ...(Object.keys(stockFields).length ? stockFields : { stock_status: "instock" as const }),
+          manage_stock: false,
+          stock_status: stockStatus ?? "instock",
           description: row.description || undefined,
           meta_data: metaData.length > 0 ? metaData : undefined,
         });
