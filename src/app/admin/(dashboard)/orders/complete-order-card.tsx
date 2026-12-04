@@ -44,7 +44,14 @@ export default function CompleteOrderCard({ order }: Props) {
   }
 
   async function handleRefund() {
-    if (!window.confirm(`Refund £${order.total} via WooCommerce? This processes a real refund to the customer.`)) return;
+    const typed = window.prompt(
+      `This refunds £${order.total} for order #${order.number} immediately (real money).\n\nTo confirm, type the order number "${order.number}":`
+    );
+    if (typed === null) return; // cancelled
+    if (typed.trim() !== String(order.number)) {
+      setError("Refund cancelled — the order number you typed didn't match.");
+      return;
+    }
     setRefunding(true);
     setError(null);
     try {
