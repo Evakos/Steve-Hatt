@@ -39,7 +39,7 @@ export default function StaffLoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-cream px-6">
       <form onSubmit={handleSubmit} className="w-full max-w-sm border border-border bg-white p-6 shadow-sm" style={{ borderRadius: "20px" }}>
         <h1 className="font-serif text-xl font-bold text-navy">Staff Login</h1>
-        <p className="mt-1 text-base text-text-light">Dashboard: Steve Hatt Fishmongers, order capture</p>
+        <p className="mt-1 text-base text-text-light">Dashboard: Steve Hatt Fishmongers</p>
         <input
           type="email"
           value={email}
