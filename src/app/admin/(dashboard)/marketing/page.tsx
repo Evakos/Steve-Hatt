@@ -1,26 +1,59 @@
-import { getResendContacts, type ResendContactRow } from "@/lib/resend-contacts";
-import { AlertCircle, Download } from "lucide-react";
+import { getResendContacts } from "@/lib/resend-contacts";
+import { wooFetch } from "@/lib/woocommerce/client";
+import type { WooOrder } from "@/lib/woocommerce/types";
+import { AlertCircle, Download, Mail, ShoppingBag, TrendingUp, UserCheck } from "lucide-react";
 
-export default async function MarketingPage() {
-  let contacts: ResendContactRow[] = [];
-  let error: Error | null = null;
+const DAY = 86_400_000;
 
+function money(v: string): number {
+  const n = Number(String(v).replace(/[^0-9.]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+}
+
+export default async function MarketingReportingPage() {
+  let contacts: Awaited<ReturnType<typeof getResendContacts>> = [];
+  let contactsError: string | null = null;
   try {
     contacts = await getResendContacts();
   } catch (e) {
-    error = e instanceof Error ? e : new Error(String(e));
+    contactsError = e instanceof Error ? e.message : "Failed to load audience";
   }
 
+  const since30 = Date.now() - 30 * DAY;
+  const total = contacts.length;
   const unsubscribed = contacts.filter((c) => c.unsubscribed).length;
+  const subscribed = total - unsubscribed;
+  const newIn30 = contacts.filter((c) => c.createdAt && new Date(c.createdAt).getTime() >= since30).length;
+
+  // Orders (last 30 days) for a bit of sales reporting.
+  let orders: WooOrder[] = [];
+  let ordersError: string | null = null;
+  try {
+    const start = new Date(since30).toISOString();
+    orders = await wooFetch<WooOrder[]>("orders", {
+      searchParams: { after: start, per_page: 100, status: "any" },
+      next: { revalidate: 0 },
+    });
+  } catch (e) {
+    ordersError = e instanceof Error ? e.message : "Failed to load orders";
+  }
+  const paidStatuses = new Set(["processing", "completed", "on-hold"]);
+  const paidOrders = orders.filter((o) => paidStatuses.has(o.status));
+  const revenue = paidOrders.reduce((sum, o) => sum + money(o.total), 0);
+
+  const cards = [
+    { label: "Contacts", value: total.toLocaleString("en-GB"), note: `${subscribed.toLocaleString("en-GB")} subscribed`, icon: Mail },
+    { label: "Unsubscribed", value: unsubscribed.toLocaleString("en-GB"), note: "opted out", icon: UserCheck },
+    { label: "New (30 days)", value: newIn30.toLocaleString("en-GB"), note: "added to marketing", icon: TrendingUp },
+    { label: "Orders (30 days)", value: paidOrders.length.toLocaleString("en-GB"), note: `£${revenue.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} revenue`, icon: ShoppingBag },
+  ];
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-navy">Marketing List</h1>
-          <p className="mt-1 text-sm text-text-light">
-            Contacts in the Resend audience. Campaigns sent from Resend handle unsubscribe automatically.
-          </p>
+          <h1 className="font-serif text-2xl font-bold text-navy">Marketing &amp; Reporting</h1>
+          <p className="mt-1 text-sm text-text-light">Audience and sales at a glance. The contact list itself lives in Resend.</p>
         </div>
         <a
           href="/api/admin/marketing/export"
@@ -28,64 +61,39 @@ export default async function MarketingPage() {
           style={{ borderRadius: "6px" }}
         >
           <Download className="h-4 w-4" />
-          Export CSV
+          Export emails
         </a>
       </div>
 
-      {error && (
+      {(contactsError || ordersError) && (
         <div className="mt-4 flex items-start gap-3 border border-red-200 bg-red-50 p-4 text-sm text-red-800" style={{ borderRadius: "8px" }}>
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
-            <p className="font-medium">Failed to load the marketing list from Resend</p>
-            <p className="mt-1 font-mono text-xs">{error.message}</p>
+            {contactsError && <p>Audience: {contactsError}</p>}
+            {ordersError && <p>Orders: {ordersError}</p>}
           </div>
         </div>
       )}
 
-      {contacts.length === 0 && !error ? (
-        <p className="mt-4 text-sm text-text-light">No contacts in the Resend audience yet.</p>
-      ) : (
-        <div className="mt-4 overflow-x-auto border border-border bg-white shadow-sm" style={{ borderRadius: "12px" }}>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-[11px] tracking-wider text-text-light uppercase">
-                <th className="px-3 py-2">Email</th>
-                <th className="px-3 py-2">Name</th>
-                <th className="px-3 py-2">Added</th>
-                <th className="px-3 py-2">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {contacts.map((c) => (
-                <tr key={c.email} className="border-b border-border last:border-0">
-                  <td className="px-3 py-2 break-all text-navy">{c.email}</td>
-                  <td className="px-3 py-2 text-text-light">
-                    {[c.firstName, c.lastName].filter(Boolean).join(" ") || "—"}
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap text-text-light">
-                    {c.createdAt ? new Date(c.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—"}
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {c.unsubscribed ? (
-                      <span className="bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700 uppercase" style={{ borderRadius: "999px" }}>
-                        Unsubscribed
-                      </span>
-                    ) : (
-                      <span className="bg-teal/15 px-2 py-0.5 text-[10px] font-semibold text-teal uppercase" style={{ borderRadius: "999px" }}>
-                        Subscribed
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map((c) => {
+          const Icon = c.icon;
+          return (
+            <div key={c.label} className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "12px" }}>
+              <div className="flex items-center gap-2 text-text-light">
+                <Icon className="h-4 w-4" />
+                <span className="text-xs font-semibold tracking-wider uppercase">{c.label}</span>
+              </div>
+              <p className="mt-2 font-serif text-3xl font-bold text-navy">{c.value}</p>
+              <p className="mt-1 text-xs text-text-light">{c.note}</p>
+            </div>
+          );
+        })}
+      </div>
 
-      <p className="mt-3 text-xs text-text-light">
-        {contacts.length} contact{contacts.length === 1 ? "" : "s"}
-        {unsubscribed > 0 ? ` · ${unsubscribed} unsubscribed` : ""}.
+      <p className="mt-6 text-xs text-text-light">
+        Marketing contacts (names/emails) are managed in Resend. Campaign open/click reporting will appear here once
+        broadcasts are sent from Resend.
       </p>
     </div>
   );

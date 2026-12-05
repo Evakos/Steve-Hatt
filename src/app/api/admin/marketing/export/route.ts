@@ -7,23 +7,19 @@ function csvCell(value: string): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/** Downloads the Resend marketing audience as a CSV. Staff-only. */
+/** Downloads marketing emails (no names) as a CSV. Staff-only. */
 export async function GET() {
   if (!(await isStaffAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-
   const contacts = await getResendContacts();
-  const rows: string[][] = [
-    ["email", "first_name", "last_name", "added", "unsubscribed"],
-    ...contacts.map((c) => [c.email, c.firstName ?? "", c.lastName ?? "", c.createdAt ?? "", String(c.unsubscribed)]),
-  ];
+  const rows: string[][] = [["email", "subscribed"], ...contacts.map((c) => [c.email, c.unsubscribed ? "no" : "yes"])];
   const csv = rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
 
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="marketing-contacts-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "Content-Disposition": `attachment; filename="marketing-emails-${new Date().toISOString().slice(0, 10)}.csv"`,
     },
   });
 }
