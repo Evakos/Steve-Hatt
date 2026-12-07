@@ -6,7 +6,7 @@ import type { WooOrder } from "@/lib/woocommerce/types";
 import { DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase, isNotYetDue } from "./order-parts";
 import { CustomerNote } from "./customer-note";
 import { RefundDialog } from "./refund-dialog";
-import { SLIP_LOGO_DATA_URL } from "./slip-logo";
+import { SLIP_LOGO_DATA_URL } from "@/lib/email/slip-logo";
 
 interface Props {
   order: WooOrder;

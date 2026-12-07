@@ -6,7 +6,7 @@ import type { WooOrder } from "@/lib/woocommerce/types";
 import { DeliveryBox, Field, OrderBody, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase } from "./order-parts";
 import { CustomerNote } from "./customer-note";
 import { RefundDialog } from "./refund-dialog";
-import { SLIP_LOGO_DATA_URL } from "./slip-logo";
+import { SLIP_LOGO_DATA_URL } from "@/lib/email/slip-logo";
 
 // Pay360 authorisations expire 7 days after creation by default - after that, Capture (and
 // Cancel) both fail (docs.pay360.com/cards/authorisations). Order date_created is a reliable

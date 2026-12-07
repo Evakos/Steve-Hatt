@@ -1,5 +1,6 @@
 import "server-only";
 import { sendEmail, sendOrderEmail } from "./send";
+import { buildPackingSlipPdf } from "./packing-slip";
 import type { RepricedOrder } from "@/lib/checkout/reprice";
 import type { DeliveryDetails } from "@/lib/checkout/delivery-address";
 import { dayNoteFor, hoursLineFor } from "@/lib/checkout/closing-note";
@@ -206,6 +207,10 @@ export interface AdminNewOrderNotificationInput extends Partial<DeliveryDetails>
   /** Set when the full amount was taken immediately at checkout (Christmas full-upfront) - the alert
    * says "paid in full" and notes that no capture is needed. */
   paidInFull?: boolean;
+  /** Defaults to the staff notification list - override only to send a copy elsewhere (e.g. a dummy/test send). */
+  toOverride?: string | string[];
+  /** Prepended to the subject, e.g. "DUMMY - " for sample sends. */
+  subjectPrefix?: string;
 }
 
 /**
@@ -215,9 +220,9 @@ export interface AdminNewOrderNotificationInput extends Partial<DeliveryDetails>
  * doesn't fail the order.
  */
 export async function sendAdminNewOrderNotification(input: AdminNewOrderNotificationInput) {
-  const { orderNumber, customerName, customerEmail, repriced, slotLabel, slotDate, fulfilmentType, depositAmount, paidInFull, customerPhone, deliveryAddress } = input;
+  const { orderNumber, customerName, customerEmail, repriced, slotLabel, slotDate, fulfilmentType, depositAmount, paidInFull, customerPhone, deliveryAddress, toOverride, subjectPrefix } = input;
   const closingNote = dayNoteFor(slotDate, await getDayNotes(), await getOpeningDays());
-  const to = await getNotificationEmails();
+  const to = toOverride ?? (await getNotificationEmails());
   const isPaidInFull = paidInFull === true;
   const deposit = depositAmount ?? 0;
   const hasDeposit = !isPaidInFull && deposit > 0;
@@ -251,14 +256,30 @@ export async function sendAdminNewOrderNotification(input: AdminNewOrderNotifica
     ${emailButton(`${SITE_URL}/admin/orders`, "Go to admin orders")}
   `, "staff");
 
+  let packingSlip: Buffer | null = null;
+  try {
+    packingSlip = await buildPackingSlipPdf(input);
+  } catch (err) {
+    console.error("Failed to build packing slip PDF for admin notification", err);
+  }
+
   try {
     await sendOrderEmail({
       from: `Steve Hatt Fishmongers <${FROM_ADDRESS}>`,
       to,
-      subject: isPaidInFull
-        ? `New order #${orderNumber} - £${repriced.total.toFixed(2)} paid`
-        : `New order #${orderNumber} - £${repriced.total.toFixed(2)} est.`,
+      subject: `${subjectPrefix ?? ""}${
+        isPaidInFull
+          ? `New order #${orderNumber} - £${repriced.total.toFixed(2)} paid`
+          : `New order #${orderNumber} - £${repriced.total.toFixed(2)} est.`
+      }`,
       html,
+      ...(packingSlip
+        ? {
+            attachments: [
+              { filename: `packing-slip-order-${orderNumber}.pdf`, content: packingSlip.toString("base64"), contentType: "application/pdf" },
+            ],
+          }
+        : {}),
     });
   } catch (err) {
     console.error("Failed to send admin new-order notification email", err);
