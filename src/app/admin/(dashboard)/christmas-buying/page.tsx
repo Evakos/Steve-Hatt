@@ -156,7 +156,7 @@ export default async function ChristmasBuyingPage() {
             {[
               ["Chri\u200bstmas orders", orders.length.toLocaleString("en-GB")],
               ["Total units", totalUnits.toLocaleString("en-GB")],
-              ["Estimated weight", totalEstimatedKg > 0 ? `${totalEstimatedKg.toFixed(1)} kg` : "—"],
+              ["Estimated weight", totalEstimatedKg > 0 ? `${totalEstimatedKg.toFixed(1)} kg` : "-"],
               ["Ordered value", money(totalValue)],
             ].map(([label, value]) => (
               <div key={label} className="border border-border bg-white p-4 shadow-sm print:shadow-none" style={{ borderRadius: "10px" }}>
@@ -197,10 +197,10 @@ export default async function ChristmasBuyingPage() {
                       <td className="px-4 py-3">
                         {row.preparation && <p className="text-text-dark">{row.preparation}</p>}
                         {row.specification && <p className="mt-0.5 text-xs text-text-light">{row.specification}</p>}
-                        {!row.preparation && !row.specification && <span className="text-text-light">—</span>}
+                        {!row.preparation && !row.specification && <span className="text-text-light">-</span>}
                       </td>
                       <td className="px-4 py-3 text-right font-semibold text-navy">{row.quantity}</td>
-                      <td className="px-4 py-3 text-right text-text-dark">{row.weightLines > 0 ? row.estimatedKg.toFixed(2) : "—"}</td>
+                      <td className="px-4 py-3 text-right text-text-dark">{row.weightLines > 0 ? row.estimatedKg.toFixed(2) : "-"}</td>
                       <td className="px-4 py-3 text-right text-text-dark">{money(row.value)}</td>
                       <td className="max-w-64 px-4 py-3 text-xs leading-5 text-text-light">
                         {[...row.orders].sort((a, b) => Number(a) - Number(b)).map((order) => `#${order}`).join(", ")}
@@ -214,7 +214,7 @@ export default async function ChristmasBuyingPage() {
                   <tr>
                     <td className="px-4 py-3" colSpan={2}>Total</td>
                     <td className="px-4 py-3 text-right">{totalUnits}</td>
-                    <td className="px-4 py-3 text-right">{totalEstimatedKg > 0 ? totalEstimatedKg.toFixed(2) : "—"}</td>
+                    <td className="px-4 py-3 text-right">{totalEstimatedKg > 0 ? totalEstimatedKg.toFixed(2) : "-"}</td>
                     <td className="px-4 py-3 text-right">{money(totalValue)}</td>
                     <td />
                   </tr>
