@@ -1,29 +1,41 @@
 import Link from "next/link";
 import { getResendContacts } from "@/lib/resend-contacts";
 import { FIRST_ORDER_YEAR, listOrdersForYear, orderTotalsByYear } from "@/lib/woocommerce/orders";
-import { AlertCircle, ArrowDownRight, ArrowUpRight, Download, Mail, ShoppingBag, TrendingUp, UserCheck } from "lucide-react";
+import type { WooOrder } from "@/lib/woocommerce/types";
+import { AlertCircle, Download, Mail, ShoppingBag, TrendingUp, UserCheck } from "lucide-react";
 
 const DAY = 86_400_000;
+const currentYear = () => new Date().getFullYear();
+const YEARS = Array.from({ length: currentYear() - FIRST_ORDER_YEAR + 1 }, (_, i) => currentYear() - i);
 
 function money(v: string): number {
   const n = Number(String(v).replace(/[^0-9.]/g, ""));
   return Number.isFinite(n) ? n : 0;
 }
 const gbp = (n: number) => `£${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const pct = (cur: number, prev: number) => (prev > 0 ? Math.round(((cur - prev) / prev) * 100) : cur > 0 ? 100 : 0);
-const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
-function currentYear(): number {
-  return new Date().getFullYear();
+type Scope = number | "all";
+
+function parseScope(raw: string | string[] | undefined): Scope {
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  if (v === "all") return "all";
+  const n = Number.parseInt(v ?? "", 10);
+  return Number.isFinite(n) && n >= FIRST_ORDER_YEAR && n <= currentYear() ? n : currentYear();
 }
 
-function parseYear(raw: string | string[] | undefined): number {
-  const value = Number.parseInt((Array.isArray(raw) ? raw[0] : raw) ?? "", 10);
-  return value >= FIRST_ORDER_YEAR && value <= currentYear() ? value : currentYear();
-}
+const scopeHref = (s: Scope) => (s === "all" ? "/admin/marketing?year=all" : s === currentYear() ? "/admin/marketing" : `/admin/marketing?year=${s}`);
 
-function yearHref(year: number): string {
-  return year === currentYear() ? "/admin/marketing" : `/admin/marketing?year=${year}`;
+function computeTopProducts(orders: WooOrder[]) {
+  const productMap = new Map<string, { qty: number; revenue: number }>();
+  for (const o of orders) {
+    for (const li of o.line_items) {
+      const entry = productMap.get(li.name) ?? { qty: 0, revenue: 0 };
+      entry.qty += li.quantity;
+      entry.revenue += money(li.total);
+      productMap.set(li.name, entry);
+    }
+  }
+  return [...productMap.entries()].sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 6);
 }
 
 export default async function MarketingReportingPage({
@@ -31,9 +43,9 @@ export default async function MarketingReportingPage({
 }: {
   searchParams: Promise<{ year?: string | string[] }>;
 }) {
-  const selectedYear = parseYear((await searchParams).year);
+  const scope = parseScope((await searchParams).year);
   const now = new Date();
-  const current = selectedYear === currentYear();
+  const since30 = now.getTime() - 30 * DAY;
 
   let contacts: Awaited<ReturnType<typeof getResendContacts>> = [];
   let contactsError: string | null = null;
@@ -43,86 +55,54 @@ export default async function MarketingReportingPage({
     contactsError = e instanceof Error ? e.message : "Failed to load audience";
   }
 
-  let orders: Awaited<ReturnType<typeof listOrdersForYear>> = [];
-  let previousOrders: Awaited<ReturnType<typeof listOrdersForYear>> = [];
-  let totals = new Map<number, { orders: number; gross: number }>();
+  let orders: WooOrder[] = [];
   let ordersError: string | null = null;
+  let totals = new Map<number, { orders: number; gross: number }>();
   try {
-    [orders, previousOrders, totals] = await Promise.all([
-      listOrdersForYear(selectedYear),
-      selectedYear > FIRST_ORDER_YEAR ? listOrdersForYear(selectedYear - 1) : Promise.resolve([]),
-      orderTotalsByYear(FIRST_ORDER_YEAR),
-    ]);
+    totals = await orderTotalsByYear(FIRST_ORDER_YEAR);
+    if (scope !== "all") orders = await listOrdersForYear(scope);
   } catch (e) {
     ordersError = e instanceof Error ? e.message : "Failed to load orders";
   }
 
-  const comparison = current
-    ? previousOrders.filter((order) => {
-        const placed = new Date(order.date_created);
-        const cutoff = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate(), 23, 59, 59);
-        return placed <= cutoff;
-      })
-    : previousOrders;
+  const selectedLabel = scope === "all" ? "All years" : String(scope);
+  const lifetimeOrders = [...totals.values()].reduce((sum, y) => sum + y.orders, 0);
+  const lifetimeRevenue = [...totals.values()].reduce((sum, y) => sum + y.gross, 0);
+  const bestYearEntry = [...totals.entries()].sort((a, b) => b[1].gross - a[1].gross)[0] ?? null;
+  const bestYear = bestYearEntry ? { year: bestYearEntry[0], gross: bestYearEntry[1].gross } : null;
+  const yearTotals = scope === "all" ? null : totals.get(scope);
 
-  const curRevenue = orders.reduce((sum, o) => sum + money(o.total), 0);
-  const prevRevenue = comparison.reduce((sum, o) => sum + money(o.total), 0);
-  const orderPct = pct(orders.length, comparison.length);
-  const revenuePct = pct(curRevenue, prevRevenue);
-  const averageOrder = orders.length > 0 ? curRevenue / orders.length : 0;
+  const saleBuckets = scope === "all"
+    ? YEARS.map((y) => ({ label: String(y), revenue: totals.get(y)?.gross ?? 0 }))
+    : Array.from({ length: 12 }, (_, month) => {
+        const label = new Date(Date.UTC(scope, month, 1)).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+        const revenue = orders
+          .filter((o) => new Date(o.date_created).getUTCMonth() === month)
+          .reduce((sum, o) => sum + money(o.total), 0);
+        return { label, revenue };
+      });
+  const maxChart = Math.max(1, ...saleBuckets.map((b) => b.revenue));
+  const orderCount = scope === "all" ? lifetimeOrders : (yearTotals?.orders ?? orders.length);
+  const orderRevenue = scope === "all" ? lifetimeRevenue : (yearTotals?.gross ?? orders.reduce((sum, o) => sum + money(o.total), 0));
+  const topProducts = scope === "all" ? [] : computeTopProducts(orders);
+  const sale = { orders: orderCount, revenue: orderRevenue, buckets: saleBuckets, top: topProducts };
 
-  const since30 = now.getTime() - 30 * DAY;
   const total = contacts.length;
   const unsubscribed = contacts.filter((c) => c.unsubscribed).length;
   const subscribed = total - unsubscribed;
   const newIn30 = contacts.filter((c) => c.createdAt && new Date(c.createdAt).getTime() >= since30).length;
 
-  const chart = current
-    ? Array.from({ length: 14 }, (_, i) => {
-        const d = new Date(now.getTime() - (13 - i) * DAY);
-        const key = dayKey(d);
-        const rev = orders
-          .filter((o) => dayKey(new Date(o.date_created)) === key)
-          .reduce((sum, o) => sum + money(o.total), 0);
-        return { key, label: d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }), revenue: rev };
-      })
-    : Array.from({ length: 12 }, (_, month) => {
-        const d = new Date(Date.UTC(selectedYear, month, 1));
-        const rev = orders.filter((o) => new Date(o.date_created).getUTCMonth() === month).reduce((sum, o) => sum + money(o.total), 0);
-        return {
-          key: `${selectedYear}-${String(month + 1).padStart(2, "0")}`,
-          label: d.toLocaleDateString("en-GB", { month: "short" }),
-          revenue: rev,
-        };
-      });
-  const maxChart = Math.max(1, ...chart.map((item) => item.revenue));
 
-  const productSource = current ? orders.filter((o) => new Date(o.date_created).getTime() >= since30) : orders;
-  const productMap = new Map<string, { qty: number; revenue: number }>();
-  for (const o of productSource) {
-    for (const li of o.line_items) {
-      const entry = productMap.get(li.name) ?? { qty: 0, revenue: 0 };
-      entry.qty += li.quantity;
-      entry.revenue += money(li.total);
-      productMap.set(li.name, entry);
-    }
-  }
-  const topProducts = [...productMap.entries()].sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 6);
-
-  const lifetimeOrders = [...totals.values()].reduce((sum, year) => sum + year.orders, 0);
-  const lifetimeRevenue = [...totals.values()].reduce((sum, year) => sum + year.gross, 0);
-  const bestYear = [...totals.entries()].sort((a, b) => b[1].gross - a[1].gross)[0];
-
+  const averageOrder = sale.orders > 0 ? sale.revenue / sale.orders : 0;
   const stats = [
     { label: "Contacts", value: total.toLocaleString("en-GB"), note: `${subscribed.toLocaleString("en-GB")} subscribed`, icon: Mail },
     { label: "Unsubscribed", value: unsubscribed.toLocaleString("en-GB"), note: "opted out", icon: UserCheck },
     { label: "New (30 days)", value: newIn30.toLocaleString("en-GB"), note: "added to marketing", icon: TrendingUp },
     {
-      label: current ? "Orders (year to date)" : `Orders (${selectedYear})`,
-      value: orders.length.toLocaleString("en-GB"),
-      note: `${gbp(curRevenue)} order value`,
+      label: scope === "all" ? "Orders (all years)" : `Orders (${selectedLabel})`,
+      value: sale.orders.toLocaleString("en-GB"),
+      note: `${gbp(sale.revenue)} order value`,
       icon: ShoppingBag,
-      delta: orderPct,
     },
   ];
 
@@ -143,13 +123,20 @@ export default async function MarketingReportingPage({
         </a>
       </div>
 
-      <nav className="mt-4 flex flex-wrap gap-1.5" aria-label="Reporting year">
-        {Array.from({ length: currentYear() - FIRST_ORDER_YEAR + 1 }, (_, index) => currentYear() - index).map((year) => (
+      <nav className="mt-4 flex flex-wrap gap-1.5" aria-label="Reporting period">
+        <Link
+          href="/admin/marketing?year=all"
+          aria-current={scope === "all" ? "page" : undefined}
+          className={`rounded-md border px-3 py-1.5 text-sm font-medium ${scope === "all" ? "border-navy bg-navy text-white" : "border-border text-navy hover:bg-cream"}`}
+        >
+          All
+        </Link>
+        {YEARS.map((year) => (
           <Link
             key={year}
-            href={yearHref(year)}
-            aria-current={year === selectedYear ? "page" : undefined}
-            className={`rounded-md border px-3 py-1.5 text-sm font-medium ${year === selectedYear ? "border-navy bg-navy text-white" : "border-border text-navy hover:bg-cream"}`}
+            href={scopeHref(year)}
+            aria-current={scope === year ? "page" : undefined}
+            className={`rounded-md border px-3 py-1.5 text-sm font-medium ${scope === year ? "border-navy bg-navy text-white" : "border-border text-navy hover:bg-cream"}`}
           >
             {year}
           </Link>
@@ -180,12 +167,6 @@ export default async function MarketingReportingPage({
               </div>
               <div className="mt-2 flex items-end gap-2">
                 <p className="font-serif text-3xl font-bold text-navy">{s.value}</p>
-                {typeof s.delta === "number" && s.delta !== 0 && (
-                  <span className={`mb-1 inline-flex items-center gap-0.5 text-xs font-semibold ${s.delta > 0 ? "text-teal" : "text-lobster"}`}>
-                    {s.delta > 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-                    {Math.abs(s.delta)}%
-                  </span>
-                )}
               </div>
               <p className="mt-1 text-xs text-text-light">{s.note}</p>
             </div>
@@ -197,7 +178,7 @@ export default async function MarketingReportingPage({
         {[
           ["Lifetime orders", lifetimeOrders.toLocaleString("en-GB")],
           ["Lifetime order value", gbp(lifetimeRevenue)],
-          ["Best year", bestYear ? `${bestYear[0]} · ${gbp(bestYear[1].gross)}` : "-"],
+          ["Best year", bestYear ? `${bestYear.year} · ${gbp(bestYear.gross)}` : "-"],
         ].map(([label, value]) => (
           <div key={label} className="border border-border bg-white p-4 shadow-sm" style={{ borderRadius: "12px" }}>
             <p className="text-xs font-semibold uppercase tracking-wider text-text-light">{label}</p>
@@ -209,35 +190,33 @@ export default async function MarketingReportingPage({
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         <div className="border border-border bg-white p-5 shadow-sm lg:col-span-2" style={{ borderRadius: "12px" }}>
           <div className="flex items-baseline justify-between">
-            <h2 className="text-xs font-semibold tracking-wider text-text-light uppercase">{current ? "Revenue · last 14 days" : `Revenue · ${selectedYear}`}</h2>
+            <h2 className="text-xs font-semibold tracking-wider text-text-light uppercase">{scope === "all" ? "Revenue · all years" : `Revenue · ${selectedLabel}`}</h2>
             <span className="text-sm font-semibold text-navy">
-              {gbp(curRevenue)}
-              <span className="ml-1 text-xs font-normal text-text-light">{current ? "this year" : String(selectedYear)}</span>
+              {gbp(sale.revenue)}
+              <span className="ml-1 text-xs font-normal text-text-light">{scope === "all" ? "all years" : selectedLabel}</span>
             </span>
           </div>
           <div className="mt-4 flex h-40 items-end gap-1.5">
-            {chart.map((d) => (
-              <div key={d.key} className="flex flex-1 flex-col items-center justify-end" title={`${d.label}: ${gbp(d.revenue)}`}>
+            {sale.buckets.map((d) => (
+              <div key={d.label} className="flex flex-1 flex-col items-center justify-end" title={`${d.label}: ${gbp(d.revenue)}`}>
                 <div className="w-full rounded-t bg-teal/80" style={{ height: `${Math.max(2, (d.revenue / maxChart) * 100)}%`, minHeight: d.revenue > 0 ? 4 : 2 }} />
               </div>
             ))}
           </div>
           <div className="mt-2 flex justify-between text-[10px] text-text-light">
-            <span>{chart[0]?.label}</span>
-            <span>{chart.at(-1)?.label}</span>
+            <span>{sale.buckets[0]?.label}</span>
+            <span>{sale.buckets.at(-1)?.label}</span>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-border pt-3 text-xs text-text-light">
             <span>Average order: <strong className="text-navy">{gbp(averageOrder)}</strong></span>
-            <span className={revenuePct >= 0 ? "text-teal" : "text-lobster"}>
-              {revenuePct >= 0 ? "▲" : "▼"} {Math.abs(revenuePct)}% vs {current ? "same period last year" : String(selectedYear - 1)} ({gbp(prevRevenue)})
-            </span>
+            <span>{sale.orders.toLocaleString("en-GB")} orders</span>
           </div>
         </div>
 
         <div className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "12px" }}>
-          <h2 className="text-xs font-semibold tracking-wider text-text-light uppercase">{current ? "Top products · 30 days" : `Top products · ${selectedYear}`}</h2>
+          <h2 className="text-xs font-semibold tracking-wider text-text-light uppercase">{scope === "all" ? "Top products · all years" : `Top products · ${selectedLabel}`}</h2>
           {topProducts.length === 0 ? (
-            <p className="mt-3 text-sm text-text-light">No sales in this period.</p>
+            <p className="mt-3 text-sm text-text-light">{scope === "all" ? "Pick a year to see top products." : "No sales in this period."}</p>
           ) : (
             <ul className="mt-3 divide-y divide-border">
               {topProducts.map(([name, v]) => (

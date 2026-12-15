@@ -114,7 +114,8 @@ export default async function AdminOrdersPage({
         <SortBar current={sort} tab={tab} />
         <ReopenOrder />
       </div>
-      <nav className="mt-4 inline-flex rounded-lg border border-border bg-cream p-1" aria-label="Order views">
+      <nav className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded-lg border border-border bg-cream p-1" aria-label="Order views">
         <Link
           href={`/admin/orders${sort === "newest" ? "" : `?sort=${sort}`}`}
           aria-current={!completedView ? "page" : undefined}
@@ -129,6 +130,10 @@ export default async function AdminOrdersPage({
         >
           Completed
         </Link>
+        </div>
+        <p className="text-xs text-text-light">
+          Older orders are on the <strong>Completed</strong> tab, one tab per year.
+        </p>
       </nav>
 
       <div className="mt-5 space-y-5">

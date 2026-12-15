@@ -1,6 +1,35 @@
 import "server-only";
-import { wooFetch } from "./client";
+import { wooFetch, wooFetchPage } from "./client";
 import type { WooOrder, WooOrderInput } from "./types";
+
+/** Fetch every page of an orders query concurrently instead of one page at a time. Page count comes
+ * from the X-WP-TotalPages header, so no speculative pages are requested. Bounded to `concurrency`
+ * in-flight requests so a large import does not flatten the WordPress host. */
+async function fetchAllOrders(
+  searchParams: Record<string, string | number | undefined>,
+  revalidate: number | undefined,
+  concurrency = 4,
+): Promise<WooOrder[]> {
+  const first = await wooFetchPage<WooOrder[]>("orders", {
+    searchParams: { ...searchParams, per_page: 100, page: 1 },
+    next: revalidate === undefined ? undefined : { revalidate },
+  });
+  const all = [...first.data];
+  const pages = Array.from({ length: Math.max(0, Math.min(first.totalPages, 50) - 1) }, (_, index) => index + 2);
+  for (let start = 0; start < pages.length; start += concurrency) {
+    const batch = await Promise.all(
+      pages.slice(start, start + concurrency).map((page) =>
+        wooFetchPage<WooOrder[]>("orders", {
+          searchParams: { ...searchParams, per_page: 100, page },
+          next: revalidate === undefined ? undefined : { revalidate },
+        })
+      )
+    );
+    for (const result of batch) all.push(...result.data);
+  }
+  return all;
+}
+
 
 export async function createWooOrder(input: WooOrderInput): Promise<WooOrder> {
   return wooFetch<WooOrder>("orders", { method: "POST", body: input });
@@ -51,47 +80,31 @@ export const FIRST_ORDER_YEAR = 2020;
 /** Every order placed in a calendar year, for the reporting and history views. Defaults to paid-ish orders,
  * which is what the sales figures should count; pass a status list to include others. */
 export async function listOrdersForYear(year: number, statuses = "processing,completed,on-hold"): Promise<WooOrder[]> {
-  const all: WooOrder[] = [];
-  for (let page = 1; page <= 50; page++) {
-    const batch = await wooFetch<WooOrder[]>("orders", {
-      searchParams: {
-        status: statuses,
-        after: `${year}-01-01T00:00:00`,
-        before: `${year + 1}-01-01T00:00:00`,
-        per_page: 100,
-        page,
-        orderby: "date",
-        order: "desc",
-      },
-      next: { revalidate: 300 },
-    });
-    all.push(...batch);
-    if (batch.length < 100) break;
-  }
-  return all;
+  return fetchAllOrders(
+    {
+      status: statuses,
+      after: `${year}-01-01T00:00:00`,
+      before: `${year + 1}-01-01T00:00:00`,
+      orderby: "date",
+      order: "desc",
+    },
+    300
+  );
 }
 
 /** Every completed or refunded order placed in one calendar year, for the year tabs on the Completed view.
  * Includes the old website's orders (2020 to 2026) and the old Christmas shop's (2023 to 2025), imported as history. */
 export async function listCompletedOrdersForYear(year: number): Promise<WooOrder[]> {
-  const all: WooOrder[] = [];
-  for (let page = 1; page <= 50; page++) {
-    const batch = await wooFetch<WooOrder[]>("orders", {
-      searchParams: {
-        status: "completed,refunded",
-        after: `${year}-01-01T00:00:00`,
-        before: `${year + 1}-01-01T00:00:00`,
-        per_page: 100,
-        page,
-        orderby: "date",
-        order: "desc",
-      },
-      next: { revalidate: 0 },
-    });
-    all.push(...batch);
-    if (batch.length < 100) break;
-  }
-  return all;
+  return fetchAllOrders(
+    {
+      status: "completed,refunded",
+      after: `${year}-01-01T00:00:00`,
+      before: `${year + 1}-01-01T00:00:00`,
+      orderby: "date",
+      order: "desc",
+    },
+    0
+  );
 }
 
 /** Orders captured/charged but not yet marked complete - the second /admin/orders queue.
@@ -104,17 +117,7 @@ export async function listProcessingOrders(): Promise<WooOrder[]> {
 /** Pages through every order with the given status (WooCommerce caps each page at 100), oldest first,
  * so the admin never silently drops orders beyond the first page. */
 async function listAllOrdersByStatus(status: string): Promise<WooOrder[]> {
-  const perPage = 100;
-  const all: WooOrder[] = [];
-  for (let page = 1; page <= 50; page++) {
-    const batch = await wooFetch<WooOrder[]>("orders", {
-      searchParams: { status, per_page: perPage, page, orderby: "date", order: "asc" },
-      next: { revalidate: 0 },
-    });
-    all.push(...batch);
-    if (batch.length < perPage) break;
-  }
-  return all;
+  return fetchAllOrders({ status, orderby: "date", order: "asc" }, 0);
 }
 
 export async function getWooOrder(id: number): Promise<WooOrder> {
@@ -163,32 +166,24 @@ const toAmount = (value: string) => {
  * are left out of the revenue figures. Fetches order headers only (no line items), paged at 100,
  * so a full decade of history fits in a few calls. */
 export async function orderTotalsByYear(firstYear: number): Promise<Map<number, OrderYearTotal>> {
-  const totals = new Map<number, OrderYearTotal>();
   const thisYear = new Date().getFullYear();
-  for (let year = firstYear; year <= thisYear; year++) {
-    let page = 1;
-    let count = 0;
-    let gross = 0;
-    for (;;) {
-      const batch = await wooFetch<WooOrder[]>("orders", {
-        searchParams: {
-          status: "processing,completed,on-hold",
-          after: `${year}-01-01T00:00:00`,
-          before: `${year + 1}-01-01T00:00:00`,
-          per_page: 100,
-          page,
-          orderby: "date",
-          order: "desc",
-          _fields: "id,status,total",
-        },
-        next: { revalidate: 300 },
-      });
-      count += batch.length;
-      for (const o of batch) gross += toAmount(o.total);
-      if (batch.length < 100) break;
-      page += 1;
-    }
-    totals.set(year, { orders: count, gross });
+  const years = Array.from({ length: thisYear - firstYear + 1 }, (_, i) => firstYear + i);
+  // Fetched one year at a time on purpose: fanning out every year at once hammers a small
+  // WordPress host. Results are cached for an hour, so this only hurts once per hour.
+  const totals = new Map<number, OrderYearTotal>();
+  for (const year of years) {
+    const orders = await fetchAllOrders(
+      {
+        status: "processing,completed,on-hold",
+        after: `${year}-01-01T00:00:00`,
+        before: `${year + 1}-01-01T00:00:00`,
+        orderby: "date",
+        order: "desc",
+        _fields: "id,status,total",
+      },
+      3600
+    );
+    totals.set(year, { orders: orders.length, gross: orders.reduce((sum, o) => sum + toAmount(o.total), 0) });
   }
   return totals;
 }
