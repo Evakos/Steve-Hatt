@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { WooOrder } from "@/lib/woocommerce/types";
-import { DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase, isNotYetDue } from "./order-parts";
+import { PaymentDetails, DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase, isNotYetDue } from "./order-parts";
 import { CustomerNote } from "./customer-note";
 import { RefundDialog } from "./refund-dialog";
 import { SLIP_LOGO_DATA_URL } from "@/lib/email/slip-logo";
@@ -249,6 +249,7 @@ export default function CompleteOrderCard({ order, canRefund = false, confirming
               <span className="font-medium">{new Date(order.date_completed).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</span>
             </Field>
           )}
+          <PaymentDetails order={order} />
         </div>
         <DeliveryBox order={order} />
         <CustomerNote order={order} />

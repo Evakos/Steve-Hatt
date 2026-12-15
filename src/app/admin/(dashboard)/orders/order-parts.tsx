@@ -1,4 +1,4 @@
-import { Snowflake, Store, Truck, MapPin } from "lucide-react";
+import { CheckCircle2, MapPin, Snowflake, Store, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { WooOrder } from "@/lib/woocommerce/types";
 
@@ -31,18 +31,6 @@ export function isTestOrder(order: WooOrder): boolean {
   if (String(flag ?? "").toLowerCase() === "yes") return true;
   const marker = orderMeta(order, "TEST ORDER");
   return typeof marker === "string" && marker.trim() !== "";
-}
-
-/** Whether the order's due date is before today (London), i.e. it should have been
- * delivered/collected already - a prompt to check it was actually done and marked complete. */
-export function isOverdue(order: WooOrder): boolean {
-  const iso = orderMeta(order, "_checkout_slot_date");
-  if (typeof iso !== "string") return false;
-  const due = new Date(iso);
-  if (Number.isNaN(due.getTime())) return false;
-  const key = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(due);
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  return key < today;
 }
 
 /** Whether the order's due date is still in the future - it must not be marked complete yet. */
@@ -107,15 +95,6 @@ export function OrderTop({ order }: { order: WooOrder }) {
               Test order
             </span>
           )}
-          {isOverdue(order) && (
-            <span
-              className="whitespace-nowrap bg-red-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
-              style={{ borderRadius: "999px" }}
-              title="Due date has passed and the order isn't marked complete - check it was delivered/collected"
-            >
-              Overdue
-            </span>
-          )}
         </div>
       </div>
     </>
@@ -155,6 +134,31 @@ export function PaymentBadge({ order }: { order: WooOrder }) {
     >
       {label}
     </span>
+  );
+}
+
+/** Shared readout for the Cardstream/Pay360 payment details staff need for settlement/reconciliation. */
+export function PaymentDetails({ order }: { order: WooOrder }) {
+  const rawId = order.transaction_id || orderMeta(order, "_cardstream_transaction_id") || orderMeta(order, "_pay360_transaction_id");
+  const id = typeof rawId === "string" ? rawId.trim() : "";
+  const capture = String(orderMeta(order, "_cardstream_capture_status") ?? "");
+  const paidAt = order.date_paid ? new Date(order.date_paid) : null;
+  const paidAtLabel = paidAt && !Number.isNaN(paidAt.getTime())
+    ? paidAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })
+    : null;
+  const depositId = orderMeta(order, "_cardstream_deposit_transaction_id");
+  const method = depositId ? "Cardstream deposit" : "Cardstream";
+  const paid = Boolean(paidAtLabel) || capture === "captured";
+
+  return (
+    <Field label="Payment">
+      <span className="font-medium">{method}</span>
+      {id ? <span className="mt-0.5 block select-all break-all font-mono text-[11px] text-text-light">{id}</span> : <span className="block text-[11px] text-text-light">No transaction recorded</span>}
+      <span className="mt-0.5 flex items-center gap-1 text-[11px] text-text-light">
+        {paid && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-teal" aria-hidden="true" />}
+        {paidAtLabel ? `Paid ${paidAtLabel}` : capture === "captured" ? "Paid date not recorded" : "Not paid yet"}
+      </span>
+    </Field>
   );
 }
 

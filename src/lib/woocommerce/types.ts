@@ -150,6 +150,9 @@ export interface WooOrder {
   status: string;
   total: string;
   date_completed?: string | null;
+  date_paid?: string | null;
+  transaction_id?: string;
+  payment_method_title?: string;
   /** Shipping total for the order (delivery fee), as WooCommerce returns it. */
   shipping_total?: string;
   date_created: string;

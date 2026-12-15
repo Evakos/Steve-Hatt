@@ -1,5 +1,5 @@
 import type { WooOrder } from "@/lib/woocommerce/types";
-import { DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta } from "./order-parts";
+import { PaymentDetails, DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta } from "./order-parts";
 import { CustomerNote } from "./customer-note";
 
 // Mirrors AUTH_LEAD_DAYS in src/app/api/cron/reauthorise-preorders/route.ts - used here only to
@@ -42,6 +42,7 @@ export default function PreOrderStatusCard({ order }: Props) {
           <Field label="Placed">
             <span className="font-medium">{new Date(order.date_created).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</span>
           </Field>
+          <PaymentDetails order={order} />
         </div>
         <DeliveryBox order={order} />
         <CustomerNote order={order} />
