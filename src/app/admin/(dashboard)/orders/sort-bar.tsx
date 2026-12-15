@@ -7,12 +7,13 @@ import { SORT_OPTIONS, type SortId } from "./order-sort";
 
 /** Sort control for the order grid. On phones it collapses to a single native dropdown; on larger
  * screens it shows the full row of pill links, with the current choice filled in. */
-export function SortBar({ current }: { current: SortId }) {
+export function SortBar({ current, tab = "active" }: { current: SortId; tab?: "active" | "completed" }) {
+  const withTab = (href: string) => (tab === "completed" ? `${href}${href.includes("?") ? "&" : "?"}tab=completed` : href);
   const router = useRouter();
 
   function handleChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const id = e.target.value;
-    router.push(id === "newest" ? "/admin/orders" : `/admin/orders?sort=${id}`);
+    router.push(withTab(id === "newest" ? "/admin/orders" : `/admin/orders?sort=${id}`));
   }
 
   return (
@@ -46,7 +47,7 @@ export function SortBar({ current }: { current: SortId }) {
         {SORT_OPTIONS.map((o) => (
           <Link
             key={o.id}
-            href={o.id === "newest" ? "/admin/orders" : `/admin/orders?sort=${o.id}`}
+            href={withTab(o.id === "newest" ? "/admin/orders" : `/admin/orders?sort=${o.id}`)}
             aria-current={o.id === current ? "true" : undefined}
             className={`px-3 py-1.5 text-xs font-medium transition-colors ${
               o.id === current ? "bg-navy text-white" : "border border-border bg-white text-navy hover:bg-cream"

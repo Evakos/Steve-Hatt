@@ -12,9 +12,10 @@ interface Props {
   order: WooOrder;
   canRefund?: boolean;
   confirming?: string;
+  completed?: boolean;
 }
 
-export default function CompleteOrderCard({ order, canRefund = false, confirming = "" }: Props) {
+export default function CompleteOrderCard({ order, canRefund = false, confirming = "", completed = false }: Props) {
   const router = useRouter();
   const slotLabel = orderMeta(order, "_checkout_slot_label") as string | undefined;
   const notDue = isNotYetDue(order);
@@ -243,6 +244,11 @@ export default function CompleteOrderCard({ order, canRefund = false, confirming
           <Field label="Placed">
             <span className="font-medium">{new Date(order.date_created).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</span>
           </Field>
+          {completed && order.date_completed && (
+            <Field label="Completed" className="text-right">
+              <span className="font-medium">{new Date(order.date_completed).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</span>
+            </Field>
+          )}
         </div>
         <DeliveryBox order={order} />
         <CustomerNote order={order} />
@@ -250,6 +256,15 @@ export default function CompleteOrderCard({ order, canRefund = false, confirming
         <div className="mt-auto flex flex-col gap-2 pt-4">
           {error && <p className="text-xs text-red-600">{error}</p>}
           <div className="flex flex-col gap-2 @[20rem]:flex-row">
+            {completed ? (
+              <div
+                aria-disabled="true"
+                className="flex w-full items-center justify-center whitespace-nowrap bg-teal/15 px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-semibold text-teal @[20rem]:flex-1"
+                style={{ borderRadius: "6px" }}
+              >
+                Completed
+              </div>
+            ) : (
             <button
               type="button"
               onClick={handleComplete}
@@ -260,6 +275,7 @@ export default function CompleteOrderCard({ order, canRefund = false, confirming
             >
               {submitting ? "Completing…" : notDue ? "Not due yet" : "Mark Complete"}
             </button>
+            )}
             <button
               type="button"
               onClick={openPrintSlip}

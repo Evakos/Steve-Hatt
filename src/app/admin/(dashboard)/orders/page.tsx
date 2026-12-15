@@ -1,4 +1,5 @@
-import { listPendingCaptureOrders, listProcessingOrders, listPendingPreOrders } from "@/lib/woocommerce/orders";
+import Link from "next/link";
+import { listPendingCaptureOrders, listProcessingOrders, listPendingPreOrders, listCompletedOrders } from "@/lib/woocommerce/orders";
 import type { WooOrder } from "@/lib/woocommerce/types";
 import CaptureOrderCard from "./capture-order-card";
 import CompleteOrderCard from "./complete-order-card";
@@ -14,19 +15,74 @@ const SHOW_AWAITING_CAPTURE = false;
 
 // Orders sit in a grid that packs four tiles per row on a laptop and steps down on narrower screens.
 const GRID = "orders-grid mt-4";
+const PAGE_SIZE = 24;
+function parsePage(raw: string | string[] | undefined): number {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const parsed = Number.parseInt(value ?? "1", 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+}
+
+function pageHref(page: number, tab: "active" | "completed", sort: ReturnType<typeof parseSort>): string {
+  const params = new URLSearchParams();
+  if (tab === "completed") params.set("tab", "completed");
+  if (sort !== "newest") params.set("sort", sort);
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query ? `/admin/orders?${query}` : "/admin/orders";
+}
+
+function paginate<T>(items: T[], requestedPage: number) {
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const page = Math.min(requestedPage, totalPages);
+  const start = (page - 1) * PAGE_SIZE;
+  return { page, totalPages, items: items.slice(start, start + PAGE_SIZE) };
+}
+
+function Pagination({ page, totalPages, tab, sort }: { page: number; totalPages: number; tab: "active" | "completed"; sort: ReturnType<typeof parseSort> }) {
+  if (totalPages <= 1) return null;
+  return (
+    <nav className="mt-4 mb-1 flex flex-wrap items-center justify-between gap-3" aria-label="Order pages">
+      <p className="text-xs font-medium text-text-light">Page {page} of {totalPages}</p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {page > 1 && <Link href={pageHref(page - 1, tab, sort)} className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-navy hover:bg-cream">Previous</Link>}
+        {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => (
+          <Link
+            key={number}
+            href={pageHref(number, tab, sort)}
+            aria-current={number === page ? "page" : undefined}
+            className={`h-8 min-w-8 rounded-md border px-2 text-center text-sm font-medium leading-8 ${number === page ? "border-navy bg-navy text-white" : "border-border text-navy hover:bg-cream"}`}
+          >
+            {number}
+          </Link>
+        ))}
+        {page < totalPages && <Link href={pageHref(page + 1, tab, sort)} className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-navy hover:bg-cream">Next</Link>}
+      </div>
+    </nav>
+  );
+}
 
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sort?: string | string[] }>;
+  searchParams: Promise<{ sort?: string | string[]; tab?: string | string[]; page?: string | string[] }>;
 }) {
-  const sort = parseSort((await searchParams).sort);
-  const [pendingCapture, processingRaw, pendingPreOrders] = await Promise.all([
-    SHOW_AWAITING_CAPTURE ? listPendingCaptureOrders() : Promise.resolve<WooOrder[]>([]),
-    listProcessingOrders(),
-    listPendingPreOrders(),
+  const params = await searchParams;
+  const sort = parseSort(params.sort);
+  const tab = (Array.isArray(params.tab) ? params.tab[0] : params.tab) === "completed" ? "completed" : "active";
+  const requestedPage = parsePage(params.page);
+  const completedView = tab === "completed";
+  const [pendingCapture, processingRaw, pendingPreOrders, completedRaw] = await Promise.all([
+    !completedView && SHOW_AWAITING_CAPTURE ? listPendingCaptureOrders() : Promise.resolve<WooOrder[]>([]),
+    completedView ? Promise.resolve<WooOrder[]>([]) : listProcessingOrders(),
+    completedView ? Promise.resolve<WooOrder[]>([]) : listPendingPreOrders(),
+    completedView ? listCompletedOrders() : Promise.resolve<WooOrder[]>([]),
   ]);
-  const processing = sortOrders(processingRaw, sort);
+  const processingAll = sortOrders(processingRaw, sort);
+  const completedAll = sortOrders(completedRaw, sort);
+  const processingPage = paginate(processingAll, requestedPage);
+  const completedPage = paginate(completedAll, requestedPage);
+  const processing = processingPage.items;
+  const completed = completedPage.items;
   const christmasPreOrders = sortOrders(
     pendingPreOrders.filter((order) => order.meta_data.find((m) => m.key === "_checkout_is_christmas")?.value === "true"),
     sort
@@ -43,13 +99,29 @@ export default async function AdminOrdersPage({
         Paid orders ready to prepare. Pending Christmas pre-orders show here only if there are any.
       </p>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <SortBar current={sort} />
+        <SortBar current={sort} tab={tab} />
         <ReopenOrder />
       </div>
+      <nav className="mt-4 inline-flex rounded-lg border border-border bg-cream p-1" aria-label="Order views">
+        <Link
+          href={`/admin/orders${sort === "newest" ? "" : `?sort=${sort}`}`}
+          aria-current={!completedView ? "page" : undefined}
+          className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${!completedView ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
+        >
+          Open orders
+        </Link>
+        <Link
+          href={`/admin/orders?tab=completed${sort === "newest" ? "" : `&sort=${sort}`}`}
+          aria-current={completedView ? "page" : undefined}
+          className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${completedView ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
+        >
+          Completed
+        </Link>
+      </nav>
 
       <div className="mt-5 space-y-5">
         {/* Only shown when something is actually held, so the capture explanation never appears for nothing. */}
-        {pendingCapture.length > 0 && (
+        {!completedView && pendingCapture.length > 0 && (
           <section className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "16px" }}>
             <SectionHeading title="Awaiting Capture" count={pendingCapture.length} />
             <p className="mt-1.5 text-xs leading-relaxed text-text-light">
@@ -65,23 +137,44 @@ export default async function AdminOrdersPage({
           </section>
         )}
 
-        <section className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "16px" }}>
-          <SectionHeading title="Orders Being Prepared" count={processing.length} />
-          <p className="mt-1.5 text-xs leading-relaxed text-text-light">
-            Already charged and being prepared. Mark complete once the order has been collected or delivered.
-          </p>
-          {processing.length === 0 ? (
-            <p className="mt-4 text-sm text-text-light">No orders being prepared right now.</p>
-          ) : (
-            <div className={GRID}>
-              {processing.map((order) => (
-                <CompleteOrderCard key={order.id} order={order} canRefund={canRefund} confirming={confirming} />
-              ))}
-            </div>
-          )}
-        </section>
+        {!completedView && (
+          <section className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "16px" }}>
+            <SectionHeading title="Orders Being Prepared" count={processing.length} />
+            <p className="mt-1.5 text-xs leading-relaxed text-text-light">
+              Already charged and being prepared. Mark complete once the order has been collected or delivered.
+            </p>
+            <Pagination page={processingPage.page} totalPages={processingPage.totalPages} tab="active" sort={sort} />
+            {processing.length === 0 ? (
+              <p className="mt-4 text-sm text-text-light">No orders being prepared right now.</p>
+            ) : (
+              <div className={GRID}>
+                {processing.map((order) => (
+                  <CompleteOrderCard key={order.id} order={order} canRefund={canRefund} confirming={confirming} />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+        {completedView && (
+          <section className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "16px" }}>
+            <SectionHeading title="Completed Orders" count={completedAll.length} />
+            <p className="mt-1.5 text-xs leading-relaxed text-text-light">
+              The 100 most recent completed orders. Check the Cardstream ID when reconciling payments.
+            </p>
+            <Pagination page={completedPage.page} totalPages={completedPage.totalPages} tab="completed" sort={sort} />
+            {completed.length === 0 ? (
+              <p className="mt-4 text-sm text-text-light">No completed orders yet.</p>
+            ) : (
+              <div className={GRID}>
+                {completed.map((order) => (
+                  <CompleteOrderCard key={order.id} order={order} canRefund={canRefund} confirming={confirming} completed />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
-        {christmasPreOrders.length > 0 && (
+        {!completedView && christmasPreOrders.length > 0 && (
           <section className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "16px" }}>
             <SectionHeading title="Christmas Pre-Orders" count={christmasPreOrders.length} />
             <p className="mt-1.5 text-xs leading-relaxed text-text-light">
