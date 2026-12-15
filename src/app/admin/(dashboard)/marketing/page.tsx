@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getResendContacts } from "@/lib/resend-contacts";
 import { FIRST_ORDER_YEAR, listOrdersForYear, monthlyRevenueSinceFirstYear } from "@/lib/woocommerce/orders";
 import type { WooOrder } from "@/lib/woocommerce/types";
+import RevenueChart from "./revenue-chart";
 import { AlertCircle, Download, Mail, ShoppingBag, TrendingUp, UserCheck } from "lucide-react";
 
 const DAY = 86_400_000;
@@ -60,47 +61,6 @@ function computeTopProducts(orders: WooOrder[]): [string, { qty: number; revenue
     }
   }
   return [...productMap.entries()].sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 6);
-}
-
-function RevenueLine({ monthly }: { monthly: { month: string; label: string; revenue: number; year: number }[] }) {
-  if (monthly.length < 2) {
-    return <p className="mt-4 text-sm text-text-light">Not enough history to chart yet.</p>;
-  }
-  const width = 760;
-  const height = 180;
-  const padX = 8;
-  const padY = 14;
-  const max = Math.max(...monthly.map((m) => m.revenue), 1);
-  const step = (width - padX * 2) / (monthly.length - 1);
-  const y = (v: number) => height - padY - (v / max) * (height - padY * 2);
-  const points = monthly.map((m, i) => `${(padX + i * step).toFixed(1)},${y(m.revenue).toFixed(1)}`);
-  const peakIndex = monthly.reduce((best, m, i) => (m.revenue > monthly[best].revenue ? i : best), 0);
-  const baselines = [0.5, 1];
-
-  return (
-    <div className="mt-4">
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-label="Monthly revenue since 2020">
-        {baselines.map((f) => {
-          const gy = height - padY - f * (height - padY * 2);
-          return (
-            <g key={f}>
-              <line x1={padX} x2={width - padX} y1={gy} y2={gy} stroke="#e5e7eb" strokeDasharray="3 4" />
-              <text x={width - padX} y={gy - 3} textAnchor="end" fontSize="10" fill="#6b7280">{`£${Math.round((max * f) / 100) * 100}`}</text>
-            </g>
-          );
-        })}
-        <polygon points={`${padX},${height - padY} ${points.join(" ")} ${width - padX},${height - padY}`} fill="#2a9d8f" fillOpacity={0.18} />
-        <polyline points={points.join(" ")} fill="none" stroke="#2a9d8f" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx={padX + peakIndex * step} cy={y(monthly[peakIndex].revenue)} r="3.5" fill="#e76f51" />
-        <text x={Math.min(Math.max(padX + peakIndex * step, 70), width - 70)} y={Math.max(y(monthly[peakIndex].revenue) - 8, 12)} textAnchor="middle" fontSize="10" fontWeight={600} fill="#0f4c5c">
-          Peak {`£${Math.round(monthly[peakIndex].revenue).toLocaleString("en-GB")}`} in {new Date(`${monthly[peakIndex].month}-02T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })}
-        </text>
-      </svg>
-      <div className="mt-2 flex justify-between text-[10px] text-text-light">
-        {[...new Set(monthly.map((m) => m.year))].map((year) => <span key={year}>{year}</span>)}
-      </div>
-    </div>
-  );
 }
 
 export default async function MarketingReportingPage({
@@ -248,7 +208,7 @@ export default async function MarketingReportingPage({
                 <p className="mt-1 font-serif text-2xl font-bold leading-none text-navy">{gbp(sale.revenue)}</p>
                 <p className="mt-1 text-xs text-text-light">{scope === "all" ? "Lifetime, refunds excluded" : `Completed, processing and on-hold orders placed in ${scope}`}</p>
               </div>
-              {scope === "all" ? <RevenueLine monthly={monthly} /> : (
+              {scope === "all" ? <RevenueChart monthly={monthly} /> : (
               <div className="mt-4 space-y-2">
                 {sale.buckets.map((d) => (
                   <div key={d.label} className="flex items-center gap-3">
