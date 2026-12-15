@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isStaffAuthenticated } from "@/lib/staff-auth";
 import { getWooOrder, updateWooOrder } from "@/lib/woocommerce/orders";
+import { isImportedOrder, IMPORTED_ORDER_ERROR } from "@/lib/woocommerce/imported-orders";
 import { sendOrderCompleteEmail } from "@/lib/email/send-order-confirmation";
 
 const completeRequestSchema = z.object({
@@ -23,6 +24,9 @@ export async function POST(request: Request) {
   const { orderId } = parsed.data;
 
   const order = await getWooOrder(orderId);
+  if (isImportedOrder(order)) {
+    return NextResponse.json({ error: IMPORTED_ORDER_ERROR }, { status: 403 });
+  }
   if (order.status !== "processing") {
     return NextResponse.json({ error: `Order is not awaiting completion (status: ${order.status})` }, { status: 409 });
   }

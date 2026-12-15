@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listPendingCaptureOrders, listProcessingOrders, listPendingPreOrders, listCompletedOrders } from "@/lib/woocommerce/orders";
+import { listPendingCaptureOrders, listProcessingOrders, listPendingPreOrders, listCompletedOrdersForYear } from "@/lib/woocommerce/orders";
 import type { WooOrder } from "@/lib/woocommerce/types";
 import CaptureOrderCard from "./capture-order-card";
 import CompleteOrderCard from "./complete-order-card";
@@ -16,15 +16,26 @@ const SHOW_AWAITING_CAPTURE = false;
 // Orders sit in a grid that packs four tiles per row on a laptop and steps down on narrower screens.
 const GRID = "orders-grid mt-4";
 const PAGE_SIZE = 24;
+// The first year with orders on record (the old website's history starts in 2020).
+const FIRST_ORDER_YEAR = 2020;
+const currentYear = () => new Date().getFullYear();
+const orderYears = () => Array.from({ length: currentYear() - FIRST_ORDER_YEAR + 1 }, (_, i) => currentYear() - i);
+
+function parseYear(raw: string | string[] | undefined): number {
+  const value = Number.parseInt((Array.isArray(raw) ? raw[0] : raw) ?? "", 10);
+  return value >= FIRST_ORDER_YEAR && value <= currentYear() ? value : currentYear();
+}
+
 function parsePage(raw: string | string[] | undefined): number {
   const value = Array.isArray(raw) ? raw[0] : raw;
   const parsed = Number.parseInt(value ?? "1", 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
 }
 
-function pageHref(page: number, tab: "active" | "completed", sort: ReturnType<typeof parseSort>): string {
+function pageHref(page: number, tab: "active" | "completed", sort: ReturnType<typeof parseSort>, year?: number): string {
   const params = new URLSearchParams();
   if (tab === "completed") params.set("tab", "completed");
+  if (tab === "completed" && year && year !== currentYear()) params.set("year", String(year));
   if (sort !== "newest") params.set("sort", sort);
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
@@ -38,24 +49,24 @@ function paginate<T>(items: T[], requestedPage: number) {
   return { page, totalPages, items: items.slice(start, start + PAGE_SIZE) };
 }
 
-function Pagination({ page, totalPages, tab, sort }: { page: number; totalPages: number; tab: "active" | "completed"; sort: ReturnType<typeof parseSort> }) {
+function Pagination({ page, totalPages, tab, sort, year }: { page: number; totalPages: number; tab: "active" | "completed"; sort: ReturnType<typeof parseSort>; year?: number }) {
   if (totalPages <= 1) return null;
   return (
     <nav className="mt-4 mb-1 flex flex-wrap items-center justify-between gap-3" aria-label="Order pages">
       <p className="text-xs font-medium text-text-light">Page {page} of {totalPages}</p>
       <div className="flex flex-wrap items-center gap-1.5">
-        {page > 1 && <Link href={pageHref(page - 1, tab, sort)} className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-navy hover:bg-cream">Previous</Link>}
+        {page > 1 && <Link href={pageHref(page - 1, tab, sort, year)} className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-navy hover:bg-cream">Previous</Link>}
         {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => (
           <Link
             key={number}
-            href={pageHref(number, tab, sort)}
+            href={pageHref(number, tab, sort, year)}
             aria-current={number === page ? "page" : undefined}
             className={`h-8 min-w-8 rounded-md border px-2 text-center text-sm font-medium leading-8 ${number === page ? "border-navy bg-navy text-white" : "border-border text-navy hover:bg-cream"}`}
           >
             {number}
           </Link>
         ))}
-        {page < totalPages && <Link href={pageHref(page + 1, tab, sort)} className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-navy hover:bg-cream">Next</Link>}
+        {page < totalPages && <Link href={pageHref(page + 1, tab, sort, year)} className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-navy hover:bg-cream">Next</Link>}
       </div>
     </nav>
   );
@@ -64,18 +75,19 @@ function Pagination({ page, totalPages, tab, sort }: { page: number; totalPages:
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sort?: string | string[]; tab?: string | string[]; page?: string | string[] }>;
+  searchParams: Promise<{ sort?: string | string[]; tab?: string | string[]; page?: string | string[]; year?: string | string[] }>;
 }) {
   const params = await searchParams;
   const sort = parseSort(params.sort);
   const tab = (Array.isArray(params.tab) ? params.tab[0] : params.tab) === "completed" ? "completed" : "active";
   const requestedPage = parsePage(params.page);
   const completedView = tab === "completed";
+  const year = parseYear(params.year);
   const [pendingCapture, processingRaw, pendingPreOrders, completedRaw] = await Promise.all([
     !completedView && SHOW_AWAITING_CAPTURE ? listPendingCaptureOrders() : Promise.resolve<WooOrder[]>([]),
     completedView ? Promise.resolve<WooOrder[]>([]) : listProcessingOrders(),
     completedView ? Promise.resolve<WooOrder[]>([]) : listPendingPreOrders(),
-    completedView ? listCompletedOrders() : Promise.resolve<WooOrder[]>([]),
+    completedView ? listCompletedOrdersForYear(year) : Promise.resolve<WooOrder[]>([]),
   ]);
   const processingAll = sortOrders(processingRaw, sort);
   const completedAll = sortOrders(completedRaw, sort);
@@ -157,13 +169,25 @@ export default async function AdminOrdersPage({
         )}
         {completedView && (
           <section className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "16px" }}>
-            <SectionHeading title="Completed Orders" count={completedAll.length} />
-            <p className="mt-1.5 text-xs leading-relaxed text-text-light">
-              The 100 most recent completed orders. Check the Cardstream ID when reconciling payments.
+            <SectionHeading title={`Completed Orders, ${year}`} count={completedAll.length} />
+            <nav className="mt-3 flex flex-wrap gap-1.5" aria-label="Order years">
+              {orderYears().map((y) => (
+                <Link
+                  key={y}
+                  href={pageHref(1, "completed", sort, y)}
+                  aria-current={y === year ? "page" : undefined}
+                  className={`rounded-md border px-3 py-1.5 text-sm font-medium ${y === year ? "border-navy bg-navy text-white" : "border-border text-navy hover:bg-cream"}`}
+                >
+                  {y}
+                </Link>
+              ))}
+            </nav>
+            <p className="mt-3 text-xs leading-relaxed text-text-light">
+              Completed and refunded orders placed in {year}. Orders from the old website and Christmas shop are kept as history only, with a note saying so.
             </p>
-            <Pagination page={completedPage.page} totalPages={completedPage.totalPages} tab="completed" sort={sort} />
+            <Pagination page={completedPage.page} totalPages={completedPage.totalPages} tab="completed" sort={sort} year={year} />
             {completed.length === 0 ? (
-              <p className="mt-4 text-sm text-text-light">No completed orders yet.</p>
+              <p className="mt-4 text-sm text-text-light">No completed orders in {year}.</p>
             ) : (
               <div className={GRID}>
                 {completed.map((order) => (

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isStaffAuthenticated } from "@/lib/staff-auth";
 import { getCardstreamClient } from "@/lib/cardstream/client";
 import { getWooOrder, updateWooOrder } from "@/lib/woocommerce/orders";
+import { isImportedOrder, IMPORTED_ORDER_ERROR } from "@/lib/woocommerce/imported-orders";
 import { sendCaptureConfirmation } from "@/lib/email/send-order-confirmation";
 
 const captureRequestSchema = z.object({
@@ -25,6 +26,9 @@ export async function POST(request: Request) {
   const { orderId, lineItems } = parsed.data;
 
   const order = await getWooOrder(orderId);
+  if (isImportedOrder(order)) {
+    return NextResponse.json({ error: IMPORTED_ORDER_ERROR }, { status: 403 });
+  }
   if (order.status !== "on-hold") {
     return NextResponse.json({ error: `Order is not awaiting capture (status: ${order.status})` }, { status: 409 });
   }

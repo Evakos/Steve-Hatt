@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { WooOrder } from "@/lib/woocommerce/types";
 import { PaymentDetails, DeliveryBox, Field, OrderBody, OrderItems, OrderTile, OrderTop, orderMeta, parseWooPrice, toTitleCase, isNotYetDue } from "./order-parts";
 import { CustomerNote } from "./customer-note";
+import { isImportedOrder } from "@/lib/woocommerce/imported-orders";
 import { RefundDialog } from "./refund-dialog";
 import { SLIP_LOGO_DATA_URL } from "@/lib/email/slip-logo";
 
@@ -19,6 +20,7 @@ export default function CompleteOrderCard({ order, canRefund = false, confirming
   const router = useRouter();
   const slotLabel = orderMeta(order, "_checkout_slot_label") as string | undefined;
   const notDue = isNotYetDue(order);
+  const imported = isImportedOrder(order);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -255,13 +257,13 @@ export default function CompleteOrderCard({ order, canRefund = false, confirming
         <div className="mt-auto flex flex-col gap-2 pt-4">
           {error && <p className="text-xs text-red-600">{error}</p>}
           <div className="flex flex-col gap-2 @[20rem]:flex-row">
-            {completed ? (
+            {completed || imported ? (
               <div
                 aria-disabled="true"
                 className="flex w-full items-center justify-center whitespace-nowrap bg-teal/15 px-2.5 py-2 text-[clamp(11px,0.85vw,13px)] font-semibold text-teal @[20rem]:flex-1"
                 style={{ borderRadius: "6px" }}
               >
-                Completed
+                {order.status === "refunded" ? "Refunded" : "Completed"}
               </div>
             ) : (
             <button
@@ -283,7 +285,7 @@ export default function CompleteOrderCard({ order, canRefund = false, confirming
             >
               Print Slip
             </button>
-            {canRefund && (
+            {canRefund && !imported && (
 <button
               type="button"
               onClick={() => setRefundOpen(true)}

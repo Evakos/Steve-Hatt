@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isStaffAuthenticated } from "@/lib/staff-auth";
 import { getWooOrder, updateWooOrder } from "@/lib/woocommerce/orders";
+import { isImportedOrder, IMPORTED_ORDER_ERROR } from "@/lib/woocommerce/imported-orders";
 
 const reopenSchema = z.object({ orderId: z.number().int().positive() });
 
@@ -18,6 +19,9 @@ export async function POST(request: Request) {
   }
 
   const order = await getWooOrder(parsed.data.orderId);
+  if (isImportedOrder(order)) {
+    return NextResponse.json({ error: IMPORTED_ORDER_ERROR }, { status: 403 });
+  }
   const updated = await updateWooOrder(order.id, { status: "processing" });
 
   return NextResponse.json({ status: "reopened", orderId: updated.id, number: updated.number });

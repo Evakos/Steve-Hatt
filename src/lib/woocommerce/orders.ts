@@ -45,13 +45,27 @@ export async function listPendingPreOrders(): Promise<WooOrder[]> {
   return orders.filter((o) => !o.meta_data.some((m) => m.key === "_checkout_awaiting_payment" && m.value === "yes"));
 }
 
-/** The most recent completed orders, shown on the Completed tab on /admin/orders. Capped so the
- * admin page stays fast as order history grows. */
-export async function listCompletedOrders(limit = 100): Promise<WooOrder[]> {
-  return wooFetch<WooOrder[]>("orders", {
-    searchParams: { status: "completed", per_page: limit, orderby: "date", order: "desc" },
-    next: { revalidate: 0 },
-  });
+/** Every completed or refunded order placed in one calendar year, for the year tabs on the Completed view.
+ * Includes the old website's orders (2020 to 2026) and the old Christmas shop's (2023 to 2025), imported as history. */
+export async function listCompletedOrdersForYear(year: number): Promise<WooOrder[]> {
+  const all: WooOrder[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const batch = await wooFetch<WooOrder[]>("orders", {
+      searchParams: {
+        status: "completed,refunded",
+        after: `${year}-01-01T00:00:00`,
+        before: `${year + 1}-01-01T00:00:00`,
+        per_page: 100,
+        page,
+        orderby: "date",
+        order: "desc",
+      },
+      next: { revalidate: 0 },
+    });
+    all.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return all;
 }
 
 /** Orders captured/charged but not yet marked complete - the second /admin/orders queue.

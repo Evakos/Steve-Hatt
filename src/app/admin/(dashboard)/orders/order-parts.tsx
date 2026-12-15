@@ -1,6 +1,7 @@
 import { CheckCircle2, MapPin, Snowflake, Store, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { WooOrder } from "@/lib/woocommerce/types";
+import { importedOrderLabel, isImportedOrder } from "@/lib/woocommerce/imported-orders";
 
 /** Safely parse WooCommerce price strings (handles "$70.40", "70.40", "£70.40", etc.) */
 export function parseWooPrice(value: string): number {
@@ -86,6 +87,14 @@ export function OrderTop({ order }: { order: WooOrder }) {
           <p className="text-sm font-semibold leading-tight text-navy">{name || "No name"}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
+          {importedOrderLabel(order) && (
+            <span
+              className="whitespace-nowrap bg-navy/10 px-2 py-0.5 text-[10px] font-semibold text-navy"
+              style={{ borderRadius: "999px" }}
+            >
+              {importedOrderLabel(order)}
+            </span>
+          )}
           <PaymentBadge order={order} />
           {isTestOrder(order) && (
             <span
@@ -139,6 +148,14 @@ export function PaymentBadge({ order }: { order: WooOrder }) {
 
 /** Shared readout for the Cardstream/Pay360 payment details staff need for settlement/reconciliation. */
 export function PaymentDetails({ order }: { order: WooOrder }) {
+  if (isImportedOrder(order)) {
+    return (
+      <Field label="Payment">
+        <span className="font-medium">Imported</span>
+        <span className="block text-[11px] text-text-light">No payment record</span>
+      </Field>
+    );
+  }
   const rawId = order.transaction_id || orderMeta(order, "_cardstream_transaction_id") || orderMeta(order, "_pay360_transaction_id");
   const id = typeof rawId === "string" ? rawId.trim() : "";
   const capture = String(orderMeta(order, "_cardstream_capture_status") ?? "");

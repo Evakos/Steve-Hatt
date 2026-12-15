@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isStaffAuthenticated, getAdminSession } from "@/lib/staff-auth";
 import { getWooOrder, createWooRefund, updateWooOrder } from "@/lib/woocommerce/orders";
+import { isImportedOrder, IMPORTED_ORDER_ERROR } from "@/lib/woocommerce/imported-orders";
 import { sendRefundEmail } from "@/lib/email/send-order-confirmation";
 
 const schema = z.object({
@@ -31,6 +32,9 @@ export async function POST(request: Request) {
   }
 
   const order = await getWooOrder(parsed.data.orderId);
+  if (isImportedOrder(order)) {
+    return NextResponse.json({ error: IMPORTED_ORDER_ERROR }, { status: 403 });
+  }
   if (["refunded", "cancelled", "failed", "trash"].includes(order.status)) {
     return NextResponse.json({ error: `Order is ${order.status} — it can't be refunded.` }, { status: 409 });
   }
