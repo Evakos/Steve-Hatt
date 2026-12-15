@@ -92,6 +92,39 @@ export async function listOrdersForYear(year: number, statuses = "processing,com
   );
 }
 
+/** Monthly revenue for every month from the first year onwards, oldest first. Used by the All-time
+ * performance chart. Fetches order id/date/total only, cached for an hour. */
+export async function monthlyRevenueSinceFirstYear(): Promise<{ month: string; label: string; revenue: number; year: number }[]> {
+  const start = new Date(Date.UTC(FIRST_ORDER_YEAR, 0, 1));
+  const now = new Date();
+  const months: { month: string; label: string; revenue: number; year: number }[] = [];
+  for (let d = new Date(start); d <= now; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    months.push({ month: key, label: d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), revenue: 0, year: d.getUTCFullYear() });
+  }
+  if (months.length === 0) return months;
+  const byKey = new Map(months.map((m) => [m.month, m]));
+  for (let year = FIRST_ORDER_YEAR; year <= now.getFullYear(); year++) {
+    const orders = await fetchAllOrders(
+      {
+        status: "processing,completed,on-hold",
+        after: `${year}-01-01T00:00:00`,
+        before: `${year + 1}-01-01T00:00:00`,
+        orderby: "date",
+        order: "asc",
+        _fields: "id,date_created,total",
+      },
+      3600
+    );
+    for (const o of orders) {
+      const key = String(o.date_created).slice(0, 7);
+      const bucket = byKey.get(key);
+      if (bucket) bucket.revenue += toAmount(o.total);
+    }
+  }
+  return months;
+}
+
 /** Every completed or refunded order placed in one calendar year, for the year tabs on the Completed view.
  * Includes the old website's orders (2020 to 2026) and the old Christmas shop's (2023 to 2025), imported as history. */
 export async function listCompletedOrdersForYear(year: number): Promise<WooOrder[]> {
