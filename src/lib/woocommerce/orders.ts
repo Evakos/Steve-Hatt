@@ -45,6 +45,32 @@ export async function listPendingPreOrders(): Promise<WooOrder[]> {
   return orders.filter((o) => !o.meta_data.some((m) => m.key === "_checkout_awaiting_payment" && m.value === "yes"));
 }
 
+/** First year with any orders on record (the old website's history starts in 2020). */
+export const FIRST_ORDER_YEAR = 2020;
+
+/** Every order placed in a calendar year, for the reporting and history views. Defaults to paid-ish orders,
+ * which is what the sales figures should count; pass a status list to include others. */
+export async function listOrdersForYear(year: number, statuses = "processing,completed,on-hold"): Promise<WooOrder[]> {
+  const all: WooOrder[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const batch = await wooFetch<WooOrder[]>("orders", {
+      searchParams: {
+        status: statuses,
+        after: `${year}-01-01T00:00:00`,
+        before: `${year + 1}-01-01T00:00:00`,
+        per_page: 100,
+        page,
+        orderby: "date",
+        order: "desc",
+      },
+      next: { revalidate: 300 },
+    });
+    all.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return all;
+}
+
 /** Every completed or refunded order placed in one calendar year, for the year tabs on the Completed view.
  * Includes the old website's orders (2020 to 2026) and the old Christmas shop's (2023 to 2025), imported as history. */
 export async function listCompletedOrdersForYear(year: number): Promise<WooOrder[]> {
@@ -119,4 +145,50 @@ export async function listCustomerOrders(customerId: number): Promise<WooOrder[]
     searchParams: { customer: customerId, per_page: 50, orderby: "date", order: "desc" },
     next: { revalidate: 0 },
   });
+}
+
+export interface OrderYearTotal {
+  /** Placed orders in that calendar year, counting refunded orders too. */
+  orders: number;
+  /** Gross value of those orders, before refunds. */
+  gross: number;
+}
+
+const toAmount = (value: string) => {
+  const n = Number(String(value).replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Totals per calendar year for paid orders (processing, completed, on-hold). Refunded orders
+ * are left out of the revenue figures. Fetches order headers only (no line items), paged at 100,
+ * so a full decade of history fits in a few calls. */
+export async function orderTotalsByYear(firstYear: number): Promise<Map<number, OrderYearTotal>> {
+  const totals = new Map<number, OrderYearTotal>();
+  const thisYear = new Date().getFullYear();
+  for (let year = firstYear; year <= thisYear; year++) {
+    let page = 1;
+    let count = 0;
+    let gross = 0;
+    for (;;) {
+      const batch = await wooFetch<WooOrder[]>("orders", {
+        searchParams: {
+          status: "processing,completed,on-hold",
+          after: `${year}-01-01T00:00:00`,
+          before: `${year + 1}-01-01T00:00:00`,
+          per_page: 100,
+          page,
+          orderby: "date",
+          order: "desc",
+          _fields: "id,status,total",
+        },
+        next: { revalidate: 300 },
+      });
+      count += batch.length;
+      for (const o of batch) gross += toAmount(o.total);
+      if (batch.length < 100) break;
+      page += 1;
+    }
+    totals.set(year, { orders: count, gross });
+  }
+  return totals;
 }

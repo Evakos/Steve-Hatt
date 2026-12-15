@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AlertCircle } from "lucide-react";
-import { listPendingCaptureOrders, listProcessingOrders } from "@/lib/woocommerce/orders";
+import Link from "next/link";
+import { FIRST_ORDER_YEAR, listCompletedOrdersForYear, listPendingCaptureOrders, listProcessingOrders } from "@/lib/woocommerce/orders";
 import type { WooOrder } from "@/lib/woocommerce/types";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +9,23 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Christmas Buying List",
 };
+
+function currentYear() {
+  return new Date().getFullYear();
+}
+
+function parseYear(raw: string | string[] | undefined): number {
+  const value = Number.parseInt((Array.isArray(raw) ? raw[0] : raw) ?? "", 10);
+  return value >= FIRST_ORDER_YEAR && value <= currentYear() ? value : currentYear();
+}
+
+function yearHref(year: number): string {
+  return year === currentYear() ? "/admin/christmas-buying" : `/admin/christmas-buying?year=${year}`;
+}
+
+function isChristmasCompleted(order: WooOrder): boolean {
+  return order.status === "completed" && isChristmas(order);
+}
 
 type Line = WooOrder["line_items"][number];
 
@@ -114,13 +132,19 @@ function buildRows(orders: WooOrder[]): BuyingRow[] {
   );
 }
 
-export default async function ChristmasBuyingPage() {
+export default async function ChristmasBuyingPage({ searchParams }: { searchParams: Promise<{ year?: string | string[] }> }) {
+  const year = parseYear((await searchParams).year);
+  const current = year === currentYear();
   let orders: WooOrder[] = [];
   let loadError: string | null = null;
 
   try {
-    const [processing, pendingCapture] = await Promise.all([listProcessingOrders(), listPendingCaptureOrders()]);
-    orders = [...processing, ...pendingCapture].filter(isChristmas);
+    if (current) {
+      const [processing, pendingCapture] = await Promise.all([listProcessingOrders(), listPendingCaptureOrders()]);
+      orders = [...processing, ...pendingCapture].filter(isChristmas);
+    } else {
+      orders = (await listCompletedOrdersForYear(year)).filter(isChristmasCompleted);
+    }
   } catch (error) {
     loadError = error instanceof Error ? error.message : "Could not load orders from WooCommerce.";
   }
@@ -136,11 +160,25 @@ export default async function ChristmasBuyingPage() {
         <div>
           <h1 className="font-serif text-2xl font-bold text-navy">Christmas buying list</h1>
           <p className="mt-1 max-w-3xl text-sm text-text-light">
-            Unfulfilled paid Christmas orders grouped by product, preparation and size. Use this to speak to
-            suppliers and set aside stock; it does not alter inventory.
+            {current
+              ? "Unfulfilled paid Christmas orders grouped by product, preparation and size. Use this to speak to suppliers and set aside stock; it does not alter inventory."
+              : `Completed Christmas orders from ${year}. Kept for reference and comparison; these orders have already been fulfilled.`}
           </p>
         </div>
       </div>
+
+      <nav className="mt-4 flex flex-wrap gap-1.5 print:hidden" aria-label="Christmas orders by year">
+        {Array.from({ length: currentYear() - FIRST_ORDER_YEAR + 1 }, (_, index) => currentYear() - index).map((y) => (
+          <Link
+            key={y}
+            href={yearHref(y)}
+            aria-current={y === year ? "page" : undefined}
+            className={`rounded-md border px-3 py-1.5 text-sm font-medium ${y === year ? "border-navy bg-navy text-white" : "border-border text-navy hover:bg-cream"}`}
+          >
+            {y}
+          </Link>
+        ))}
+      </nav>
 
       {loadError ? (
         <div className="mt-6 flex items-start gap-3 border border-red-200 bg-red-50 p-4 text-sm text-red-800 print:hidden" style={{ borderRadius: "8px" }}>
@@ -167,8 +205,9 @@ export default async function ChristmasBuyingPage() {
           </div>
 
           <p className="mt-3 text-xs text-text-light">
-            Includes paid Christmas orders currently awaiting capture or being prepared. Completed orders are excluded.
-            Weight is the customer&apos;s selected estimated weight multiplied by quantity where supplied; quantities are the reliable figure.
+            {current
+              ? "Includes paid Christmas orders currently awaiting capture or being prepared. Completed orders are excluded."
+              : `Completed Christmas orders from ${year}. Refunded orders are excluded.`} Weight is the customer&apos;s selected estimated weight multiplied by quantity where supplied; quantities are the reliable figure.
           </p>
 
           <div className="mt-4 overflow-x-auto border border-border bg-white shadow-sm" style={{ borderRadius: "12px" }}>
@@ -187,7 +226,7 @@ export default async function ChristmasBuyingPage() {
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-sm text-text-light">
-                      No unfinished Christmas orders at the moment.
+                      {current ? "No unfinished Christmas orders at the moment." : `No completed Christmas orders recorded for ${year}.`}
                     </td>
                   </tr>
                 ) : (
