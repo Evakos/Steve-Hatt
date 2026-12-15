@@ -17,21 +17,11 @@ import type {
 } from "./types";
 
 /**
- * Real Cardstream/Pay360 Hosted Payment Fields integration.
+ * Real Cardstream/Pay360 direct-card integration.
  *
- * authoriseSale/confirmThreeDS/captureSale/refundSale/verifyCard/authoriseSaleWithToken are
- * intentionally unimplemented: the token-based Direct Integration endpoint, request/response
- * shape, and 3-D Secure 2 challenge contract for Hosted Payment Fields sit behind Pay360's
- * merchant developer portal (see the master plan, Phase D) and weren't accessible during this
- * build. Failing loudly here - rather than guessing a shape - avoids shipping a payment
- * integration built on assumptions.
- *
- * The capture/refund *business logic* is confirmed against docs.pay360.com (public, no portal
- * access needed): Capture always takes the full authorised amount - "Only the full amount of
- * the original authorisation can be captured" - so there is no partial capture. Since fish is
- * priced by weight and the final amount is usually less than the hold, the flow is: capture in
- * full, then Refund the difference (partial refunds ARE supported). Authorisations expire 7
- * days after creation, after which Capture/Cancel both fail.
+ * chargeSale and refundSale use the published REST endpoint. authoriseSale/confirmThreeDS/
+ * captureSale/verifyCard/authoriseSaleWithToken remain unimplemented because the token-based
+ * Hosted Payment Fields contract is unconfirmed.
  *
  * The verifyCard/authoriseSaleWithToken split (Christmas pre-orders - see
  * src/lib/checkout/create-preorder-from-verification.ts and
@@ -55,7 +45,7 @@ import type {
  */
 interface Pay360Response {
   transaction?: { transactionId?: string; status?: string };
-  outcome?: { reasonCode?: string; reasonMessage?: string };
+  outcome?: { status?: string; reasonCode?: string; reasonMessage?: string };
   threeDSecure?: { version?: number | string; status?: string };
   clientRedirect?: { url?: string; pareq?: string; threeDSServerTransId?: string };
 }
@@ -162,12 +152,24 @@ export const realCardstreamClient: CardstreamClient = {
   },
 
   async refundSale(input: RefundSaleInput) {
-    void input;
-    throw new Error(
-      "Cardstream refund not implemented - requires Pay360 developer portal access for the Hosted Payment " +
-        "Fields token flow (partial refunds are supported, confirmed via docs.pay360.com). " +
-        "See plan Phase D. Set CARDSTREAM_MOCK=true for dev."
-    );
+    const config = await getPaymentConfig();
+    const json = await postToPay360(config, `${encodeURIComponent(input.transactionId)}/refund`, {
+      transaction: {
+        amount: Number(input.amount.toFixed(2)),
+        currency: "GBP",
+      },
+    });
+    if (json.transaction?.status === "SUCCESS" && (!json.outcome?.status || json.outcome.status === "SUCCESS")) {
+      return {
+        status: "refunded" as const,
+        transactionId: json.transaction.transactionId ?? input.transactionId,
+        amount: input.amount,
+      };
+    }
+    return {
+      status: "failed" as const,
+      reason: json.outcome?.reasonMessage || json.outcome?.reasonCode || "Pay360 declined the refund",
+    };
   },
 
   async verifyCard(input: VerifyCardInput) {

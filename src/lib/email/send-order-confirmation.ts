@@ -402,11 +402,44 @@ export async function sendExpiringAuthAlert(input: ExpiringAuthAlertInput) {
   }
 }
 
+export interface AdminRefundNotificationInput {
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string;
+  amount: number;
+  refundedBy: string;
+  toOverride?: string | string[];
+  subjectPrefix?: string;
+}
+
 export interface RefundEmailInput {
   to: string;
   customerName: string;
   orderNumber: string;
   amount: number;
+}
+
+/** Notifies staff that a refund has been issued from the admin, after the refund succeeds. */
+export async function sendAdminRefundNotification(input: AdminRefundNotificationInput) {
+  const { orderNumber, customerName, customerEmail, amount, refundedBy, toOverride, subjectPrefix } = input;
+  const to = toOverride ?? (await getNotificationEmails());
+  const html = await emailShell(`
+    ${emailHeading(`Refund issued for order #${orderNumber}`)}
+    <p style="margin:0 0 12px;"><strong>&pound;${amount.toFixed(2)}</strong> has been refunded to ${customerName} (${customerEmail}).</p>
+    <p style="margin:0 0 12px;">Refund processed by ${refundedBy}.</p>
+    ${emailButton(`${SITE_URL}/admin/orders?tab=completed`, "View completed orders")}
+  `, "staff");
+
+  try {
+    await sendOrderEmail({
+      from: `Steve Hatt Fishmongers <${FROM_ADDRESS}>`,
+      to,
+      subject: `${subjectPrefix ?? ""}Refund issued for order #${orderNumber}`,
+      html,
+    });
+  } catch (err) {
+    console.error("Failed to send admin refund notification email", err);
+  }
 }
 
 /** Confirms to the customer that a refund has been issued (sent after an in-app refund succeeds). */

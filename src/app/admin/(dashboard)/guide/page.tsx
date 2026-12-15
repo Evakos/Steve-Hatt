@@ -28,7 +28,7 @@ const steps = [
   { title: "Customer orders", text: "They pay in full at checkout and get a confirmation email." },
   { title: "Prepare the order", text: "It appears under Orders being prepared, already paid." },
   { title: "Mark complete", text: "Press Mark complete once it is collected or delivered. It does not take payment." },
-  { title: "Refund if needed", text: "Refund in the Pay360 portal, then update the order." },
+  { title: "Refund if needed", text: "Owner/super-admin can refund in the admin; customer and staff get confirmation emails." },
 ];
 
 const GREEN = "#1a3a2a";
@@ -325,8 +325,10 @@ export default function AdminGuidePage() {
             the weight they chose. Any small difference after weighing is ignored.
           </p>
           <p>
-            <strong className="text-navy">Refunds and cancellations.</strong> Refund in the Pay360 Merchant Portal, then
-            update the order in WordPress. Do not use the Refund button on the order card until it has been tested.
+            <strong className="text-navy">Refunds and cancellations.</strong> An owner or super-admin can refund from the
+            order card. Choose the amount, type the order number to confirm, and the system sends the refund through
+            Pay360, records it against the WooCommerce order, and emails both the customer and the staff notification
+            addresses. Refunds fail safely if the amount is too high or Pay360 rejects the refund.
           </p>
           <p>
             <strong className="text-navy">Payment mode.</strong> On the <strong className="text-navy">Products</strong>{" "}
@@ -413,8 +415,8 @@ export default function AdminGuidePage() {
 
           <h3 className="pt-1 font-medium text-navy">4. Cancellations and refunds</h3>
           <p>
-            To refund a Christmas order, use the Pay360 Merchant Portal, then update the order in WordPress. Do not use the
-            Refund button on the order card until it has been tested.
+            To refund a Christmas order, use the <strong className="text-navy">Refund</strong> action on the order tile.
+            An owner or super-admin can refund the full or a partial amount; both the customer and the staff notification addresses receive confirmation by email.
           </p>
 
           <h3 className="pt-1 font-medium text-navy">5. Switching it off</h3>
