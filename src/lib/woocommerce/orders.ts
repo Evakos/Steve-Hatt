@@ -49,10 +49,23 @@ export async function listPendingPreOrders(): Promise<WooOrder[]> {
  * "processing" is only ever used by this app for that meaning (see
  * src/app/api/admin/capture/route.ts), so status alone is a reliable filter. */
 export async function listProcessingOrders(): Promise<WooOrder[]> {
-  return wooFetch<WooOrder[]>("orders", {
-    searchParams: { status: "processing", per_page: 50, orderby: "date", order: "asc" },
-    next: { revalidate: 0 },
-  });
+  return listAllOrdersByStatus("processing");
+}
+
+/** Pages through every order with the given status (WooCommerce caps each page at 100), oldest first,
+ * so the admin never silently drops orders beyond the first page. */
+async function listAllOrdersByStatus(status: string): Promise<WooOrder[]> {
+  const perPage = 100;
+  const all: WooOrder[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const batch = await wooFetch<WooOrder[]>("orders", {
+      searchParams: { status, per_page: perPage, page, orderby: "date", order: "asc" },
+      next: { revalidate: 0 },
+    });
+    all.push(...batch);
+    if (batch.length < perPage) break;
+  }
+  return all;
 }
 
 export async function getWooOrder(id: number): Promise<WooOrder> {
