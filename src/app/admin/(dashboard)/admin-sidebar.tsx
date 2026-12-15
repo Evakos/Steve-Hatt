@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ClipboardList,
+  ShoppingBasket,
   Package,
   BookOpen,
   CalendarDays,
@@ -19,6 +20,7 @@ import {
 
 const NAV_ITEMS = [
   { href: "/admin/orders", label: "Orders", icon: ClipboardList },
+  { href: "/admin/christmas-buying", label: "Christmas Buying", icon: ShoppingBasket },
   { href: "/admin/slots", label: "Delivery Slots", icon: CalendarDays },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/contact-messages", label: "Contact Messages", icon: MessageSquareText },
@@ -34,11 +36,6 @@ export default function AdminSidebar({ role }: { role?: string }) {
   const [signingOut, setSigningOut] = useState(false);
   const [open, setOpen] = useState(false);
   const items = NAV_ITEMS.filter(({ href }) => href !== "/admin/staff" || role === "super_admin");
-
-  // Close the mobile drawer whenever the route changes.
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   async function handleLogout() {
     setSigningOut(true);
