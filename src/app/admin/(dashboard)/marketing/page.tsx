@@ -196,16 +196,19 @@ export default async function MarketingReportingPage({
               <span className="ml-1 text-xs font-normal text-text-light">{scope === "all" ? "all years" : selectedLabel}</span>
             </span>
           </div>
-          <div className="mt-4 flex h-40 items-end gap-1.5">
+          <div className="mt-4 space-y-2">
             {sale.buckets.map((d) => (
-              <div key={d.label} className="flex flex-1 flex-col items-center justify-end" title={`${d.label}: ${gbp(d.revenue)}`}>
-                <div className="w-full rounded-t bg-teal/80" style={{ height: `${Math.max(2, (d.revenue / maxChart) * 100)}%`, minHeight: d.revenue > 0 ? 4 : 2 }} />
+              <div key={d.label} className="flex items-center gap-3">
+                <span className="w-10 text-xs font-medium text-text-light">{d.label}</span>
+                <div className="h-6 flex-1 rounded bg-cream">
+                  <div
+                    className="h-6 rounded bg-teal/80"
+                    style={{ width: d.revenue > 0 ? `${Math.max(2, (d.revenue / maxChart) * 100)}%` : "0%" }}
+                  />
+                </div>
+                <span className="w-20 text-right text-xs font-medium tabular-nums text-navy">{gbp(d.revenue)}</span>
               </div>
             ))}
-          </div>
-          <div className="mt-2 flex justify-between text-[10px] text-text-light">
-            <span>{sale.buckets[0]?.label}</span>
-            <span>{sale.buckets.at(-1)?.label}</span>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-border pt-3 text-xs text-text-light">
             <span>Average order: <strong className="text-navy">{gbp(averageOrder)}</strong></span>
