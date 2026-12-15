@@ -128,34 +128,35 @@ export default async function MarketingReportingPage({
           <h1 className="font-serif text-2xl font-bold text-navy">Marketing &amp; Reporting</h1>
           <p className="mt-1 text-sm text-text-light">Sales and audience, kept separate.</p>
         </div>
-        {tab === "audience" && (
-          <a
-            href="/api/admin/marketing/export"
-            className="inline-flex items-center gap-2 bg-navy px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-navy/90"
-            style={{ borderRadius: "6px" }}
-          >
-            <Download className="h-4 w-4" />
-            Export emails
-          </a>
-        )}
+        <div className="flex items-center gap-3">
+          <nav className="inline-flex rounded-lg border border-border bg-cream p-1" aria-label="Marketing and reporting views">
+            <Link
+              href={tabHref("sales")}
+              aria-current={tab === "sales" ? "page" : undefined}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${tab === "sales" ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
+            >
+              Sales
+            </Link>
+            <Link
+              href={tabHref("audience")}
+              aria-current={tab === "audience" ? "page" : undefined}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${tab === "audience" ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
+            >
+              Audience
+            </Link>
+          </nav>
+          {tab === "audience" && (
+            <a
+              href="/api/admin/marketing/export"
+              className="inline-flex items-center gap-2 bg-navy px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-navy/90"
+              style={{ borderRadius: "6px" }}
+            >
+              <Download className="h-4 w-4" />
+              Export emails
+            </a>
+          )}
+        </div>
       </div>
-
-      <nav className="mt-4 inline-flex rounded-lg border border-border bg-cream p-1" aria-label="Marketing and reporting views">
-        <Link
-          href={tabHref("sales")}
-          aria-current={tab === "sales" ? "page" : undefined}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${tab === "sales" ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
-        >
-          Sales
-        </Link>
-        <Link
-          href={tabHref("audience")}
-          aria-current={tab === "audience" ? "page" : undefined}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${tab === "audience" ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
-        >
-          Audience
-        </Link>
-      </nav>
 
       {tab === "sales" && (
         <>
