@@ -164,6 +164,20 @@ export async function listCompletedOrdersForYear(year: number): Promise<WooOrder
   );
 }
 
+/** Cheap open-order count for the sidebar badge. Reads only the X-WP-Total header with per_page=1,
+ * so it costs one tiny request. Cached for 30 seconds so admin navigations don't hammer WooCommerce. */
+export async function countOpenOrders(): Promise<number> {
+  try {
+    const { total } = await wooFetchPage<WooOrder[]>("orders", {
+      searchParams: { status: "processing", per_page: 1 },
+      next: { revalidate: 30 },
+    });
+    return total;
+  } catch {
+    return 0;
+  }
+}
+
 /** Orders captured/charged but not yet marked complete - the second /admin/orders queue.
  * "processing" is only ever used by this app for that meaning (see
  * src/app/api/admin/capture/route.ts), so status alone is a reliable filter. */

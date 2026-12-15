@@ -30,7 +30,7 @@ const NAV_ITEMS = [
   { href: "/admin/guide", label: "Guide", icon: BookOpen },
 ] as const;
 
-export default function AdminSidebar({ role }: { role?: string }) {
+export default function AdminSidebar({ role, openOrders = 0 }: { role?: string; openOrders?: number }) {
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -63,6 +63,7 @@ export default function AdminSidebar({ role }: { role?: string }) {
     <nav className="mt-8 flex-1 space-y-1 overflow-y-auto">
       {items.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
+        const showBadge = href === "/admin/orders" && openOrders > 0;
         return (
           <Link
             key={href}
@@ -74,7 +75,16 @@ export default function AdminSidebar({ role }: { role?: string }) {
             style={{ borderRadius: "6px" }}
           >
             <Icon className="h-4 w-4" />
-            {label}
+            <span className="flex-1">{label}</span>
+            {showBadge && (
+              <span
+                className="rounded-full bg-lobster px-2 py-0.5 text-[11px] font-bold leading-none text-white"
+                aria-label={`${openOrders} new order${openOrders === 1 ? "" : "s"}`}
+                title={`${openOrders} order${openOrders === 1 ? "" : "s"} waiting to be prepared`}
+              >
+                {openOrders} New
+              </span>
+            )}
           </Link>
         );
       })}
