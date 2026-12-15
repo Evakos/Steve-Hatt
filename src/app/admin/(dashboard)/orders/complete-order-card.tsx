@@ -59,14 +59,6 @@ export default function CompleteOrderCard({ order, canRefund = false, confirming
       : "Click & Collect";
     const dateCreated = new Date(order.date_created).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
-    // Human-readable labels for meta keys
-    const metaLabels: Record<string, string> = {
-      "_checkout_order_ref": "Order Reference",
-      "_checkout_slot_date": "Slot Date",
-      "_checkout_slot_label": "Collection Slot",
-      "Closing time": "Closing Time",
-    };
-
     const html = `
 <!DOCTYPE html>
 <html>
@@ -74,56 +66,60 @@ export default function CompleteOrderCard({ order, canRefund = false, confirming
   <meta charset="utf-8" />
   <title>Order #${order.number} - Print Slip</title>
   <style>
-    @page { margin: 15mm; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; line-height: 1.5; color: #111; margin: 0; padding: 0; }
-    .header { text-align: center; border-bottom: 3px solid #242E67; padding-bottom: 16px; margin-bottom: 20px; }
-    .logo-img { width: 120px; height: auto; margin-bottom: 8px; }
-    .logo-text { font-family: Georgia, serif; font-size: 26px; font-weight: 700; color: #242E67; margin-bottom: 2px; }
-    .tagline { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 10px; }
-    .address { font-size: 11px; color: #444; margin-bottom: 2px; }
-    .order-info { display: flex; justify-content: space-between; margin-bottom: 18px; font-size: 11px; padding: 12px 0; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
-    .order-info .label { color: #666; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
-    .order-info .value { font-weight: 600; color: #111; }
-    .badges { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
-    .badge { display: inline-block; padding: 4px 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; border-radius: 999px; letter-spacing: 0.04em; }
+    @page { size: A4; margin: 20mm 13mm 10mm 24mm; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10.5px; line-height: 1.32; color: #111; margin: 0; padding: 0; }
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 4px 0 14px; margin: 0 0 18px; border-bottom: 1px solid #e5e7eb; }
+    .logo-img { width: 92px; height: auto; }
+    .company-details { text-align: right; font-size: 9.5px; line-height: 1.55; color: #475467; }
+    .company-details strong { display: block; color: #242E67; font-size: 10px; font-weight: 600; margin-bottom: 3px; }
+    .order-info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; font-size: 10px; padding: 10px 0; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+    .order-info .label { display: block; color: #667085; text-transform: uppercase; letter-spacing: 0.06em; font-size: 8px; font-weight: 600; }
+    .order-info .value { font-weight: 600; color: #111; margin-top: 2px; }
+    .badges { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+    .badge { display: inline-block; padding: 3px 9px; font-size: 8.5px; font-weight: 700; text-transform: uppercase; border-radius: 999px; letter-spacing: 0.04em; }
     .badge-delivery { background: #f27052; color: #fff; }
     .badge-collection { background: #2a5f8f; color: #fff; }
     .badge-christmas { background: #1f7a4d; color: #fff; }
     .badge-standard { background: #f0ebe3; color: #6b7280; }
-    .section { margin-bottom: 18px; }
-    .section-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; color: #666; margin-bottom: 8px; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
-    .customer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 11px; }
-    .customer-field .label { color: #666; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 10px; margin-bottom: 2px; }
-    .customer-field .value { font-weight: 600; color: #111; }
-    .items-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 4px; }
-    .items-table th, .items-table td { padding: 8px 6px; border-bottom: 1px solid #e5e7eb; text-align: left; }
-    .items-table th { font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #666; font-size: 10px; background: #fafafa; }
-    .items-table .qty { text-align: center; width: 45px; }
-    .items-table .price { text-align: right; width: 80px; font-weight: 600; color: #111; }
-    .item-name { font-weight: 600; color: #111; }
-    .item-detail { font-size: 10px; color: #666; margin-top: 3px; }
-    .totals { width: 100%; font-size: 11px; margin-top: 8px; }
-    .totals td { padding: 5px 0; }
-    .totals .label { color: #666; }
-    .totals .value { text-align: right; font-weight: 600; color: #111; }
-    .totals .grand { border-top: 2px solid #242E67; font-weight: 700; font-size: 13px; color: #242E67; padding-top: 10px; }
-    .notes { margin-top: 18px; padding-top: 14px; border-top: 1px dashed #ccc; font-size: 11px; color: #444; }
-    .notes .label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 10px; color: #666; margin-bottom: 8px; display: block; }
-    .notes .note-row { display: flex; gap: 12px; margin-bottom: 4px; font-size: 10.5px; }
-    .notes .note-key { color: #666; font-weight: 600; min-width: 130px; flex-shrink: 0; }
+    .section { margin-bottom: 16px; break-inside: avoid; }
+    .section-title { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.09em; font-weight: 600; color: #667085; margin-bottom: 7px; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
+    .customer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; font-size: 10px; }
+    .customer-field .label { color: #667085; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; font-size: 8px; margin-bottom: 2px; }
+    .customer-field .value { font-weight: 500; color: #111; }
+    .items-table { width: 100%; border-collapse: collapse; font-size: 9.5px; margin-top: 3px; }
+    .items-table th, .items-table td { padding: 6px 5px; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: middle; }
+    .items-table tr { break-inside: avoid; }
+    .items-table th { font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #667085; font-size: 8px; background: #fafafa; }
+    .items-table .qty { text-align: center; width: 35px; }
+    .items-table .price { text-align: right; width: 62px; font-weight: 500; color: #111; }
+    .item-name { font-weight: 500; color: #111; }
+    .item-detail { font-size: 8.5px; color: #667085; margin-top: 2px; }
+    .totals { width: 100%; font-size: 10px; margin-top: 8px; break-inside: avoid; }
+    .totals td { padding: 3px 0; }
+    .totals .label { color: #667085; }
+    .totals .value { text-align: right; font-weight: 500; color: #111; }
+    .totals .grand { border-top: 1px solid #242E67; font-weight: 600; font-size: 12px; color: #242E67; padding-top: 7px; }
+    .notes { margin-top: 14px; padding-top: 10px; border-top: 1px dashed #cbd0d8; font-size: 9.5px; color: #344054; break-inside: avoid; }
+    .notes .label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; font-size: 8px; color: #667085; margin-bottom: 6px; display: block; }
+    .notes .note-row { display: grid; grid-template-columns: 105px 1fr; gap: 8px; margin-bottom: 3px; font-size: 9px; }
+    .notes .note-key { color: #667085; font-weight: 500; }
     .notes .note-value { color: #111; }
-    .footer { margin-top: 28px; text-align: center; font-size: 10px; color: #999; border-top: 1px solid #e5e7eb; padding-top: 14px; }
-    @media print { .no-print { display: none; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-    button.no-print { margin-top: 16px; padding: 8px 16px; background: #f27052; color: #fff; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; }
+    .footer { margin-top: 18px; padding-top: 9px; text-align: center; font-size: 8.5px; color: #8a8f99; border-top: 1px solid #e5e7eb; }
+    @media print { .no-print { display: none !important; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+    button.no-print { margin-top: 12px; padding: 8px 12px; background: #f27052; color: #fff; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; }
   </style>
 </head>
 <body>
   <button class="no-print" onclick="window.print()">Print / Save as PDF</button>
   <div class="header">
     <img class="logo-img" src="${SLIP_LOGO_DATA_URL}" alt="Steve Hatt Fishmongers" />
-    <div class="tagline">Est. 1895</div>
-    <div class="address">88-89 Essex Road, Islington, London N1 8LU</div>
-    <div class="address">Tel: 020 7226 3963</div>
+    <div class="company-details">
+      <strong>Steve Hatt Fishmongers</strong>
+      88-89 Essex Road, Islington<br />
+      London N1 8LU<br />
+      020 7226 3963
+    </div>
   </div>
 
   <div class="order-info">
@@ -182,17 +178,19 @@ export default function CompleteOrderCard({ order, canRefund = false, confirming
 
   <table class="totals">
     <tr><td class="label">Subtotal</td><td class="value">£${parseWooPrice(String(orderMeta(order, "_checkout_subtotal") ?? order.line_items.reduce((sum, li) => sum + parseWooPrice(String(li.total)), 0))).toFixed(2)}</td></tr>
-    ${isDelivery ? `<tr><td class="label">Delivery</td><td class="value">£${parseWooPrice(String(orderMeta(order, "_checkout_delivery_fee") ?? "0")).toFixed(2)}</td></tr>` : ""}
+    ${isDelivery ? `<tr><td class="label">Delivery</td><td class="value">£${parseWooPrice(String(orderMeta(order, "_checkout_delivery_fee") ?? order.shipping_total ?? "0")).toFixed(2)}</td></tr>` : ""}
     <tr class="grand"><td class="label">Total</td><td class="value">£${parseWooPrice(String(order.total)).toFixed(2)}</td></tr>
   </table>
 
   ${(() => {
-    const notes = order.meta_data.filter(m => ["_checkout_order_ref", "Closing time", "_checkout_slot_date", "_checkout_slot_label"].includes(m.key));
-    if (notes.length === 0) return "";
+    const customerNote = order.customer_note?.trim();
+    const closingTime = orderMeta(order, "Closing time");
+    if (!customerNote && !closingTime) return "";
     return `
     <div class="notes">
-      <span class="label">Notes</span>
-      ${notes.map(n => `<div class="note-row"><span class="note-key">${metaLabels[n.key] || n.key}:</span><span class="note-value">${n.value}</span></div>`).join("")}
+      <span class="label">${customerNote ? "Customer note" : "Note"}</span>
+      ${customerNote ? `<div class="note-value">${customerNote}</div>` : ""}
+      ${closingTime ? `<div class="note-row"><span class="note-key">Shop closes at</span><span class="note-value">${closingTime}</span></div>` : ""}
     </div>
     `;
   })()}
