@@ -92,17 +92,24 @@ export async function listOrdersForYear(year: number, statuses = "processing,com
   );
 }
 
-/** Monthly revenue for every month from the first year onwards, oldest first. Used by the All-time
- * performance chart. Fetches order id/date/total only, cached for an hour. */
-export async function monthlyRevenueSinceFirstYear(): Promise<{ month: string; label: string; revenue: number; orders: number; year: number }[]> {
+export interface MonthlySeries {
+  months: { month: string; label: string; revenue: number; orders: number; year: number }[];
+  /** Christmas orders (flagged as Christmas, or imported from the old Christmas shop), per year. */
+  christmas: { year: number; orders: number; revenue: number }[];
+}
+
+/** Monthly revenue for every month from the first year onwards, oldest first, plus per-year Christmas
+ * totals derived in the same pass. Fetches id/date/total and meta only, cached for an hour. */
+export async function monthlyRevenueSinceFirstYear(): Promise<MonthlySeries> {
   const start = new Date(Date.UTC(FIRST_ORDER_YEAR, 0, 1));
   const now = new Date();
   const months: { month: string; label: string; revenue: number; orders: number; year: number }[] = [];
+  const christmasByYear = new Map<number, { orders: number; revenue: number }>();
   for (let d = new Date(start); d <= now; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
     const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
     months.push({ month: key, label: d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), revenue: 0, orders: 0, year: d.getUTCFullYear() });
   }
-  if (months.length === 0) return months;
+  if (months.length === 0) return { months, christmas: [] };
   const byKey = new Map(months.map((m) => [m.month, m]));
   for (let year = FIRST_ORDER_YEAR; year <= now.getFullYear(); year++) {
     const orders = await fetchAllOrders(
@@ -112,7 +119,7 @@ export async function monthlyRevenueSinceFirstYear(): Promise<{ month: string; l
         before: `${year + 1}-01-01T00:00:00`,
         orderby: "date",
         order: "asc",
-        _fields: "id,status,date_created,total",
+        _fields: "id,status,date_created,total,meta_data",
       },
       3600
     );
@@ -123,9 +130,23 @@ export async function monthlyRevenueSinceFirstYear(): Promise<{ month: string; l
         bucket.revenue += toAmount(o.total);
         bucket.orders += 1;
       }
+      const meta = (o.meta_data ?? []) as { key: string; value: unknown }[];
+      const isXmas =
+        meta.some((m) => m.key === "_checkout_is_christmas" && String(m.value) === "true") ||
+        meta.some((m) => m.key === "_imported_from" && String(m.value).includes("christmas.stevehattfishmongers.co.uk"));
+      if (isXmas) {
+        const year = Number(key.slice(0, 4));
+        const agg = christmasByYear.get(year) ?? { orders: 0, revenue: 0 };
+        agg.orders += 1;
+        agg.revenue += toAmount(o.total);
+        christmasByYear.set(year, agg);
+      }
     }
   }
-  return months;
+  const christmas = [...christmasByYear.entries()]
+    .map(([year, v]) => ({ year, orders: v.orders, revenue: v.revenue }))
+    .sort((a, b) => a.year - b.year);
+  return { months, christmas };
 }
 
 /** Every completed or refunded order placed in one calendar year, for the year tabs on the Completed view.

@@ -91,7 +91,7 @@ export default async function MarketingReportingPage({
   }
 
   let orders: WooOrder[] = [];
-  let monthly: Awaited<ReturnType<typeof monthlyRevenueSinceFirstYear>> = [];
+  let monthly: Awaited<ReturnType<typeof monthlyRevenueSinceFirstYear>> = { months: [], christmas: [] };
   if (tab === "sales") {
     try {
       const [m, o] = await Promise.all([
@@ -106,14 +106,18 @@ export default async function MarketingReportingPage({
   }
 
   const selectedLabel = scope === "all" ? "All years" : String(scope);
-  const lifetimeOrders = monthly.reduce((sum, m) => sum + m.orders, 0);
-  const lifetimeRevenue = monthly.reduce((sum, m) => sum + m.revenue, 0);
+  const months = monthly.months;
+  const lifetimeOrders = months.reduce((sum, m) => sum + m.orders, 0);
+  const lifetimeRevenue = months.reduce((sum, m) => sum + m.revenue, 0);
   const yearlyTotals = new Map<number, number>();
-  for (const m of monthly) yearlyTotals.set(m.year, (yearlyTotals.get(m.year) ?? 0) + m.revenue);
+  for (const m of months) yearlyTotals.set(m.year, (yearlyTotals.get(m.year) ?? 0) + m.revenue);
   const bestYearEntry = [...yearlyTotals.entries()].sort((a, b) => b[1] - a[1])[0];
   const bestYear = bestYearEntry ? { year: bestYearEntry[0], gross: bestYearEntry[1] } : null;
+  const bestChristmas = [...monthly.christmas].sort((a, b) => b.revenue - a.revenue)[0] ?? null;
+  const christmasOrdersAllTime = monthly.christmas.reduce((sum, c) => sum + c.orders, 0);
+  const christmasRevenueAllTime = monthly.christmas.reduce((sum, c) => sum + c.revenue, 0);
 
-  const selectedMonths = scope === "all" ? monthly : monthly.filter((m) => m.year === scope);
+  const selectedMonths = scope === "all" ? months : months.filter((m) => m.year === scope);
   const saleBuckets = selectedMonths.map((m) => ({ label: m.label, revenue: m.revenue }));
   const maxChart = Math.max(1, ...saleBuckets.map((b) => b.revenue));
   const orderCount = selectedMonths.reduce((sum, m) => sum + m.orders, 0);
@@ -190,7 +194,7 @@ export default async function MarketingReportingPage({
             </div>
           )}
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <StatTile
               label={scope === "all" ? "Orders (all years)" : `Orders (${selectedLabel})`}
               value={sale.orders.toLocaleString("en-GB")}
@@ -200,7 +204,11 @@ export default async function MarketingReportingPage({
             <StatTile label="Lifetime orders" value={lifetimeOrders.toLocaleString("en-GB")} note="all years, paid orders" icon={TrendingUp} />
             <StatTile label="Lifetime order value" value={gbp(lifetimeRevenue)} note="all years, paid orders" icon={TrendingUp} />
             <StatTile label="Best year" value={bestYear ? String(bestYear.year) : "-"} note={bestYear ? gbp(bestYear.gross) : ""} icon={TrendingUp} />
+            <StatTile label="Best Christmas" value={bestChristmas ? String(bestChristmas.year) : "-"} note={bestChristmas ? `${gbp(bestChristmas.revenue)} · ${bestChristmas.orders} orders` : "No Christmas orders yet"} icon={TrendingUp} />
           </div>
+          <p className="mt-2 text-xs text-text-light">
+            Christmas orders (flagged as Christmas, including the old Christmas shop): {christmasOrdersAllTime.toLocaleString("en-GB")} orders · {gbp(christmasRevenueAllTime)} all time.
+          </p>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-3">
             <div className="border border-border bg-white p-5 shadow-sm lg:col-span-2" style={{ borderRadius: "12px" }}>
@@ -209,7 +217,7 @@ export default async function MarketingReportingPage({
                 <p className="mt-1 font-serif text-2xl font-bold leading-none text-navy">{gbp(sale.revenue)}</p>
                 <p className="mt-1 text-xs text-text-light">{scope === "all" ? "Lifetime, refunds excluded" : `Completed, processing and on-hold orders placed in ${scope}`}</p>
               </div>
-              {scope === "all" ? <RevenueChart monthly={monthly} /> : (
+              {scope === "all" ? <RevenueChart monthly={months} /> : (
               <div className="mt-4 space-y-2">
                 {sale.buckets.map((d) => (
                   <div key={d.label} className="flex items-center gap-3">
