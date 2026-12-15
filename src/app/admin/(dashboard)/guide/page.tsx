@@ -9,6 +9,7 @@ import {
   Gift,
   MessageSquareText,
   RefreshCw,
+  ShoppingBasket,
   Snowflake,
   type LucideIcon,
 } from "lucide-react";
@@ -26,7 +27,7 @@ const steps = [
   { title: "Switch Christmas on", text: "Use the switch on the Products page, on the day you choose." },
   { title: "Customer orders", text: "They pay in full at checkout and get a confirmation email." },
   { title: "Prepare the order", text: "It appears under Orders being prepared, already paid." },
-  { title: "Mark complete", text: "Press Mark complete once it is collected or delivered." },
+  { title: "Mark complete", text: "Press Mark complete once it is collected or delivered. It does not take payment." },
   { title: "Refund if needed", text: "Refund in the Pay360 portal, then update the order." },
 ];
 
@@ -211,12 +212,25 @@ export default function AdminGuidePage() {
       <Group label="Every day">
         <Section icon={ClipboardList} title="The Orders page" blurb="Tiles, colours and sorting.">
           <p>
-            Each order is a tile. The coloured bar at the top says <strong className="text-navy">Delivery</strong> (red)
+            The Orders page has two tabs: <strong className="text-navy">Open orders</strong> and{" "}
+            <strong className="text-navy">Completed</strong>. Completed has a tab for each year from 2020, with pagination,
+            and shows the completed and refunded orders placed in that year. Each card shows the payment method, the
+            Cardstream transaction ID, the date paid (when recorded) and a green tick beside the payment line.
+          </p>
+          <p>
+            Each open order is a tile. The coloured bar at the top says <strong className="text-navy">Delivery</strong> (red)
             or <strong className="text-navy">Collection</strong> (blue), and whether it is a{" "}
             <strong className="text-navy">Christmas order</strong> (with a snowflake) or a Standard order. Underneath are
             the order number, the customer, the delivery or collection time, and the items with their quantities and
             estimated weights. Delivery tiles also have a pink <strong className="text-navy">Deliver to</strong> box with
-            the address and phone number, so whoever is driving has everything on the tile.
+            the address and phone number, so whoever is driving has everything on the tile. The admin no longer shows an
+            &quot;Overdue&quot; warning; work from the collection or delivery date shown on the tile.
+          </p>
+          <p>
+            Orders imported from the old websites appear under Completed in their year, with a{" "}
+            <strong className="text-navy">From the old website</strong> or{" "}
+            <strong className="text-navy">From the old Christmas shop</strong> label. They are history only: they cannot be
+            refunded, reopened, captured or marked complete from the admin.
           </p>
 <p>
             Use the <strong className="text-navy">Sort by</strong> buttons at the top to reorder the tiles:
@@ -296,16 +310,23 @@ export default function AdminGuidePage() {
             </li>
             <li>Prepare it for the chosen delivery or collection slot.</li>
             <li>
-              Click <strong className="text-navy">Mark complete</strong> once it has been collected or delivered.
+              Click <strong className="text-navy">Mark complete</strong> once it has been collected or delivered. This only
+              changes the order status; it does not capture or charge money.
             </li>
           </ol>
+          <p>
+            <strong className="text-navy">Order emails and print-outs.</strong> New-order staff emails include a one-page
+            PDF packing slip with a left hole-punch gutter. The browser <strong className="text-navy">Print slip</strong>{" "}
+            action uses the same clean format: logo and address at the top, readable spacing, and a left margin for a
+            ring binder.
+          </p>
           <p>
             <strong className="text-navy">Weights and prices.</strong> For now, the customer pays the price shown for
             the weight they chose. Any small difference after weighing is ignored.
           </p>
           <p>
-            <strong className="text-navy">Refunds and cancellations.</strong> There is no refund button in this admin.
-            Refund in the Pay360 Merchant Portal, then update the order in WordPress.
+            <strong className="text-navy">Refunds and cancellations.</strong> Refund in the Pay360 Merchant Portal, then
+            update the order in WordPress. Do not use the Refund button on the order card until it has been tested.
           </p>
           <p>
             <strong className="text-navy">Payment mode.</strong> On the <strong className="text-navy">Products</strong>{" "}
@@ -392,8 +413,8 @@ export default function AdminGuidePage() {
 
           <h3 className="pt-1 font-medium text-navy">4. Cancellations and refunds</h3>
           <p>
-            There is no refund button in this admin. To refund a Christmas order, use the Pay360 Merchant Portal, then
-            update the order in WordPress.
+            To refund a Christmas order, use the Pay360 Merchant Portal, then update the order in WordPress. Do not use the
+            Refund button on the order card until it has been tested.
           </p>
 
           <h3 className="pt-1 font-medium text-navy">5. Switching it off</h3>
@@ -431,6 +452,22 @@ export default function AdminGuidePage() {
             The Christmas on/off switch and per-product Christmas prices are managed on the{" "}
             <strong className="text-navy">Products</strong> page, alongside the product sync. Both take effect
             immediately, no redeploy needed.
+          </p>
+        </Section>
+
+        <Section icon={ShoppingBasket} title="Christmas buying list" blurb="What to buy for the Christmas orders already taken.">
+          <p>
+            The <strong className="text-navy">Christmas Buying</strong> page lists the fish and prepared items still needed for unfulfilled Christmas orders. It combines paid Christmas orders that are being prepared and Christmas orders awaiting capture; completed orders are excluded.
+          </p>
+          <p>
+            Lines are grouped by product, preparation and selected size or option, so you can take the list to suppliers.
+            It shows units, estimated kilograms where order data includes them, order value and the contributing order
+            numbers. Estimated weight is based on the customer&apos;s selected weight multiplied by quantity, so use units
+            as the reliable figure.
+          </p>
+          <p>
+            This is a buying report, not an inventory count. It does not decrement Product stock or Airtable. Final
+            purchasing quantities should still account for whole-fish yields, wastage and supplier minimum or pack sizes.
           </p>
         </Section>
 
@@ -521,6 +558,12 @@ export default function AdminGuidePage() {
             Sync now pulls both tables in one go. A size row with no <code className="text-[0.9em]">variation_id</code>{" "}
             is a new size and is added to its product. Each size can also have its own{" "}
             <code className="text-[0.9em]">Christmas price</code> and <code className="text-[0.9em]">Christmas deposit</code>.
+          </p>
+          <p>
+            <strong className="text-navy">Product photo labels.</strong> The coloured label shown over a product photo
+            comes from the lowercase <code className="text-[0.9em]">tag</code> field in Airtable. Change the text there
+            (for example <code className="text-[0.9em]">Wild Caught</code>) and sync to update it. Clear the field and sync
+            to remove the label. Tags are free text, so you can add a new label when needed.
           </p>
         </Section>
       </Group>
