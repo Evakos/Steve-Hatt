@@ -78,7 +78,7 @@ export default function AdminSidebar({ role, openOrders = 0 }: { role?: string; 
             <span className="flex-1">{label}</span>
             {showBadge && (
               <span
-                className="rounded-full bg-lobster px-2 py-0.5 text-[11px] font-bold leading-none text-white"
+                className="rounded-md bg-lobster px-2 py-0.5 text-[11px] font-bold leading-none text-white"
                 aria-label={`${openOrders} new order${openOrders === 1 ? "" : "s"}`}
                 title={`${openOrders} order${openOrders === 1 ? "" : "s"} waiting to be prepared`}
               >

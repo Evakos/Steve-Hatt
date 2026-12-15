@@ -164,12 +164,17 @@ export async function listCompletedOrdersForYear(year: number): Promise<WooOrder
   );
 }
 
-/** Cheap open-order count for the sidebar badge. Reads only the X-WP-Total header with per_page=1,
- * so it costs one tiny request. Cached for 30 seconds so admin navigations don't hammer WooCommerce. */
-export async function countOpenOrders(): Promise<number> {
+/** Cheap count of orders waiting to be prepared, optionally only those placed after `since` (epoch ms).
+ * Reads only the X-WP-Total header with per_page=1. Cached for 30 seconds so admin navigations
+ * don't hammer WooCommerce, but the badge still reflects reality within half a minute. */
+export async function countOpenOrders(since?: number): Promise<number> {
   try {
     const { total } = await wooFetchPage<WooOrder[]>("orders", {
-      searchParams: { status: "processing", per_page: 1 },
+      searchParams: {
+        status: "processing",
+        per_page: 1,
+        ...(since ? { after: new Date(since).toISOString() } : {}),
+      },
       next: { revalidate: 30 },
     });
     return total;

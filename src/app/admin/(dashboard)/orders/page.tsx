@@ -8,6 +8,7 @@ import { SortBar } from "./sort-bar";
 import { getAdminSession } from "@/lib/staff-auth";
 import { ReopenOrder } from "./reopen-order";
 import PreOrderStatusCard from "./preorder-status-card";
+import MarkOrdersSeen from "./mark-orders-seen";
 
 // Every order is now charged in full at checkout, so there is nothing to hold and capture later.
 // The "Awaiting capture" section is switched off; set this to true to bring it back.
@@ -106,6 +107,7 @@ export default async function AdminOrdersPage({
 
   return (
     <div>
+      <MarkOrdersSeen />
       <h1 className="font-serif text-2xl font-bold text-navy">Orders</h1>
       <p className="mt-1 text-sm text-text-light">
         Paid orders ready to prepare. Pending Christmas pre-orders show here only if there are any.

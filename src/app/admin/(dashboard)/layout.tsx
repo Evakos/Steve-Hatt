@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { isStaffAuthenticated, getAdminSession } from "@/lib/staff-auth";
 import AdminSidebar from "./admin-sidebar";
 import { countOpenOrders } from "@/lib/woocommerce/orders";
+import { getOrdersLastSeen } from "@/lib/admin-seen";
 
 /**
  * Gates every page in this route group (Orders, Products) and provides the persistent sidebar -
@@ -14,7 +15,8 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
     redirect("/admin/login");
   }
   const session = await getAdminSession();
-  const openOrders = await countOpenOrders();
+  const lastSeen = session?.email ? await getOrdersLastSeen(session.email) : null;
+  const openOrders = await countOpenOrders(lastSeen ?? Date.now() - 24 * 60 * 60 * 1000);
 
   return (
     <div className="min-h-screen bg-cream lg:flex">
