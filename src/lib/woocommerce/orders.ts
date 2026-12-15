@@ -94,13 +94,13 @@ export async function listOrdersForYear(year: number, statuses = "processing,com
 
 /** Monthly revenue for every month from the first year onwards, oldest first. Used by the All-time
  * performance chart. Fetches order id/date/total only, cached for an hour. */
-export async function monthlyRevenueSinceFirstYear(): Promise<{ month: string; label: string; revenue: number; year: number }[]> {
+export async function monthlyRevenueSinceFirstYear(): Promise<{ month: string; label: string; revenue: number; orders: number; year: number }[]> {
   const start = new Date(Date.UTC(FIRST_ORDER_YEAR, 0, 1));
   const now = new Date();
-  const months: { month: string; label: string; revenue: number; year: number }[] = [];
+  const months: { month: string; label: string; revenue: number; orders: number; year: number }[] = [];
   for (let d = new Date(start); d <= now; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
     const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-    months.push({ month: key, label: d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), revenue: 0, year: d.getUTCFullYear() });
+    months.push({ month: key, label: d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), revenue: 0, orders: 0, year: d.getUTCFullYear() });
   }
   if (months.length === 0) return months;
   const byKey = new Map(months.map((m) => [m.month, m]));
@@ -112,14 +112,17 @@ export async function monthlyRevenueSinceFirstYear(): Promise<{ month: string; l
         before: `${year + 1}-01-01T00:00:00`,
         orderby: "date",
         order: "asc",
-        _fields: "id,date_created,total",
+        _fields: "id,status,date_created,total",
       },
       3600
     );
     for (const o of orders) {
       const key = String(o.date_created).slice(0, 7);
       const bucket = byKey.get(key);
-      if (bucket) bucket.revenue += toAmount(o.total);
+      if (bucket) {
+        bucket.revenue += toAmount(o.total);
+        bucket.orders += 1;
+      }
     }
   }
   return months;

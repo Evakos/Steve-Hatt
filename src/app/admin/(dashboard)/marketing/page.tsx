@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getResendContacts } from "@/lib/resend-contacts";
-import { FIRST_ORDER_YEAR, listOrdersForYear, monthlyRevenueSinceFirstYear, orderTotalsByYear } from "@/lib/woocommerce/orders";
+import { FIRST_ORDER_YEAR, listOrdersForYear, monthlyRevenueSinceFirstYear } from "@/lib/woocommerce/orders";
 import type { WooOrder } from "@/lib/woocommerce/types";
 import { AlertCircle, Download, Mail, ShoppingBag, TrendingUp, UserCheck } from "lucide-react";
 
@@ -132,41 +132,32 @@ export default async function MarketingReportingPage({
 
   let orders: WooOrder[] = [];
   let monthly: Awaited<ReturnType<typeof monthlyRevenueSinceFirstYear>> = [];
-  let totals = new Map<number, { orders: number; gross: number }>();
   if (tab === "sales") {
     try {
-      const [t, m] = await Promise.all([
-        orderTotalsByYear(FIRST_ORDER_YEAR),
-        scope === "all" ? monthlyRevenueSinceFirstYear() : Promise.resolve([] as typeof monthly),
+      const [m, o] = await Promise.all([
+        monthlyRevenueSinceFirstYear(),
+        scope === "all" ? Promise.resolve([] as WooOrder[]) : listOrdersForYear(scope),
       ]);
-      totals = t;
       monthly = m;
-      if (scope !== "all") orders = await listOrdersForYear(scope);
+      orders = o;
     } catch (e) {
       ordersError = e instanceof Error ? e.message : "Failed to load orders";
     }
   }
 
   const selectedLabel = scope === "all" ? "All years" : String(scope);
-  const lifetimeOrders = [...totals.values()].reduce((sum, y) => sum + y.orders, 0);
-  const lifetimeRevenue = [...totals.values()].reduce((sum, y) => sum + y.gross, 0);
-  const bestYearEntry = [...totals.entries()].sort((a, b) => b[1].gross - a[1].gross)[0] ?? null;
-  const bestYear = bestYearEntry ? { year: bestYearEntry[0], gross: bestYearEntry[1].gross } : null;
-  const yearTotals = scope === "all" ? null : totals.get(scope);
+  const lifetimeOrders = monthly.reduce((sum, m) => sum + m.orders, 0);
+  const lifetimeRevenue = monthly.reduce((sum, m) => sum + m.revenue, 0);
+  const yearlyTotals = new Map<number, number>();
+  for (const m of monthly) yearlyTotals.set(m.year, (yearlyTotals.get(m.year) ?? 0) + m.revenue);
+  const bestYearEntry = [...yearlyTotals.entries()].sort((a, b) => b[1] - a[1])[0];
+  const bestYear = bestYearEntry ? { year: bestYearEntry[0], gross: bestYearEntry[1] } : null;
 
-  const saleBuckets =
-    scope === "all"
-      ? YEARS.map((y) => ({ label: String(y), revenue: totals.get(y)?.gross ?? 0 }))
-      : Array.from({ length: 12 }, (_, month) => {
-          const label = new Date(Date.UTC(scope, month, 1)).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
-          const revenue = orders
-            .filter((o) => new Date(o.date_created).getUTCMonth() === month)
-            .reduce((sum, o) => sum + money(o.total), 0);
-          return { label, revenue };
-        });
+  const selectedMonths = scope === "all" ? monthly : monthly.filter((m) => m.year === scope);
+  const saleBuckets = selectedMonths.map((m) => ({ label: m.label, revenue: m.revenue }));
   const maxChart = Math.max(1, ...saleBuckets.map((b) => b.revenue));
-  const orderCount = scope === "all" ? lifetimeOrders : (yearTotals?.orders ?? orders.length);
-  const orderRevenue = scope === "all" ? lifetimeRevenue : yearTotals?.gross ?? orders.reduce((sum, o) => sum + money(o.total), 0);
+  const orderCount = selectedMonths.reduce((sum, m) => sum + m.orders, 0);
+  const orderRevenue = selectedMonths.reduce((sum, m) => sum + m.revenue, 0);
   const sale = { orders: orderCount, revenue: orderRevenue, buckets: saleBuckets, top: scope === "all" ? ([] as ReturnType<typeof computeTopProducts>) : computeTopProducts(orders) };
   const averageOrder = sale.orders > 0 ? sale.revenue / sale.orders : 0;
 
