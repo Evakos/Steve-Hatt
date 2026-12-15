@@ -8,7 +8,10 @@ const MUTED = rgb(0.4, 0.4, 0.4);
 const RULE = rgb(0.9, 0.9, 0.9);
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
-const MARGIN = 40;
+const LEFT_MARGIN = 68; // leaves a punched-binding gutter on the left
+const RIGHT_MARGIN = 40;
+const TOP_MARGIN = 40;
+const BOTTOM_MARGIN = 40;
 
 function wrap(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
@@ -50,13 +53,14 @@ export async function buildPackingSlipPdf(input: AdminNewOrderNotificationInput)
   const regular = await doc.embedFont(StandardFonts.Helvetica);
 
   let page: PDFPage = doc.addPage([PAGE_W, PAGE_H]);
-  let y = PAGE_H - MARGIN;
-  const contentW = PAGE_W - MARGIN * 2;
+  let y = PAGE_H - TOP_MARGIN;
+  const contentW = PAGE_W - LEFT_MARGIN - RIGHT_MARGIN;
+  const contentRight = PAGE_W - RIGHT_MARGIN;
 
   const ensureSpace = (needed: number) => {
-    if (y - needed < MARGIN) {
+    if (y - needed < BOTTOM_MARGIN) {
       page = doc.addPage([PAGE_W, PAGE_H]);
-      y = PAGE_H - MARGIN;
+      y = PAGE_H - TOP_MARGIN;
     }
   };
 
@@ -69,14 +73,14 @@ export async function buildPackingSlipPdf(input: AdminNewOrderNotificationInput)
   };
 
   const rule = (color = RULE, thickness = 1, gap = 12) => {
-    page.drawLine({ start: { x: MARGIN, y }, end: { x: PAGE_W - MARGIN, y }, thickness, color });
+    page.drawLine({ start: { x: LEFT_MARGIN, y }, end: { x: contentRight, y }, thickness, color });
     y -= gap;
   };
 
   const sectionTitle = (title: string) => {
     ensureSpace(36);
     y -= 4;
-    text(title.toUpperCase(), MARGIN, 9, bold, MUTED);
+    text(title.toUpperCase(), LEFT_MARGIN, 9, bold, MUTED);
     y -= 14;
     rule(RULE, 1, 14);
   };
@@ -84,7 +88,7 @@ export async function buildPackingSlipPdf(input: AdminNewOrderNotificationInput)
   const paragraph = (value: string, size = 11, font = regular, color = TEXT, lineGap = 5) => {
     for (const line of wrap(value, font, size, contentW)) {
       ensureSpace(size + lineGap);
-      text(line, MARGIN, size, font, color);
+      text(line, LEFT_MARGIN, size, font, color);
       y -= size + lineGap;
     }
   };
@@ -92,7 +96,7 @@ export async function buildPackingSlipPdf(input: AdminNewOrderNotificationInput)
   // Header: logo, tagline, address
   const center = (value: string, size: number, font: PDFFont, color = TEXT, gap = 4) => {
     const width = font.widthOfTextAtSize(value, size);
-    page.drawText(value, { x: (PAGE_W - width) / 2, y: y - size, size, font, color });
+    page.drawText(value, { x: LEFT_MARGIN + (contentW - width) / 2, y: y - size, size, font, color });
     y -= size + gap;
   };
 
@@ -100,7 +104,7 @@ export async function buildPackingSlipPdf(input: AdminNewOrderNotificationInput)
     const logo = await doc.embedPng(dataUrlToBytes(SLIP_LOGO_DATA_URL));
     const logoWidth = 118;
     const logoHeight = (logo.height / logo.width) * logoWidth;
-    page.drawImage(logo, { x: (PAGE_W - logoWidth) / 2, y: y - logoHeight, width: logoWidth, height: logoHeight });
+    page.drawImage(logo, { x: LEFT_MARGIN + (contentW - logoWidth) / 2, y: y - logoHeight, width: logoWidth, height: logoHeight });
     y -= logoHeight + 10;
   } catch (err) {
     console.error("Could not embed logo on packing slip", err);
@@ -113,11 +117,11 @@ export async function buildPackingSlipPdf(input: AdminNewOrderNotificationInput)
 
   // Order summary
   const fulfilmentLabel = fulfilmentType === "delivery" ? "DELIVERY" : "COLLECTION";
-  text(`Order #${orderNumber}`, MARGIN, 16, bold, TEXT);
-  rightText(fulfilmentLabel, PAGE_W - MARGIN, 12, bold, NAVY);
+  text(`Order #${orderNumber}`, LEFT_MARGIN, 16, bold, TEXT);
+  rightText(fulfilmentLabel, contentRight, 12, bold, NAVY);
   y -= 18;
   if (repriced.isChristmas) {
-    rightText("CHRISTMAS ORDER", PAGE_W - MARGIN, 9, bold, MUTED);
+    rightText("CHRISTMAS ORDER", contentRight, 9, bold, MUTED);
   }
   paragraph(`When: ${slotLabel}`, 12, bold);
   y -= 6;
@@ -140,9 +144,9 @@ export async function buildPackingSlipPdf(input: AdminNewOrderNotificationInput)
 
   // Items
   sectionTitle(`Items (${repriced.lineItems.length})`);
-  const qtyX = MARGIN;
-  const itemX = MARGIN + 40;
-  const totalRight = PAGE_W - MARGIN;
+  const qtyX = LEFT_MARGIN;
+  const itemX = LEFT_MARGIN + 40;
+  const totalRight = contentRight;
   const itemMaxW = contentW - 40 - 90;
   ensureSpace(18);
   text("QTY", qtyX, 8, bold, MUTED);
@@ -172,7 +176,7 @@ export async function buildPackingSlipPdf(input: AdminNewOrderNotificationInput)
       y -= 11;
     }
     y -= 6;
-    page.drawLine({ start: { x: MARGIN, y: y + 3 }, end: { x: PAGE_W - MARGIN, y: y + 3 }, thickness: 0.5, color: RULE });
+    page.drawLine({ start: { x: LEFT_MARGIN, y: y + 3 }, end: { x: contentRight, y: y + 3 }, thickness: 0.5, color: RULE });
     y -= 8;
   }
 
@@ -180,7 +184,7 @@ export async function buildPackingSlipPdf(input: AdminNewOrderNotificationInput)
   y -= 6;
   const totalRow = (label: string, value: string, font = regular, color = TEXT) => {
     ensureSpace(17);
-    text(label, MARGIN + 260, 10, font, color);
+    text(label, contentRight - 235, 10, font, color);
     rightText(value, totalRight, 10, font, color);
     y -= 17;
   };
