@@ -85,7 +85,7 @@ function RevenueLine({ monthly }: { monthly: { month: string; label: string; rev
           return (
             <g key={f}>
               <line x1={padX} x2={width - padX} y1={gy} y2={gy} stroke="#e5e7eb" strokeDasharray="3 4" />
-              <text x={width - padX} y={gy - 3} textAnchor="end" fontSize="10" fill="#6b7280">{gbp(max * f)}</text>
+              <text x={width - padX} y={gy - 3} textAnchor="end" fontSize="10" fill="#6b7280">{`£${Math.round((max * f) / 100) * 100}`}</text>
             </g>
           );
         })}
@@ -93,7 +93,7 @@ function RevenueLine({ monthly }: { monthly: { month: string; label: string; rev
         <polyline points={points.join(" ")} fill="none" stroke="#2a9d8f" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         <circle cx={padX + peakIndex * step} cy={y(monthly[peakIndex].revenue)} r="3.5" fill="#e76f51" />
         <text x={Math.min(Math.max(padX + peakIndex * step, 70), width - 70)} y={Math.max(y(monthly[peakIndex].revenue) - 8, 12)} textAnchor="middle" fontSize="10" fontWeight={600} fill="#0f4c5c">
-          Peak {gbp(monthly[peakIndex].revenue)} ({new Date(`${monthly[peakIndex].month}-02T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })})
+          Peak {`£${Math.round(monthly[peakIndex].revenue).toLocaleString("en-GB")}`} in {new Date(`${monthly[peakIndex].month}-02T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })}
         </text>
       </svg>
       <div className="mt-2 flex justify-between text-[10px] text-text-light">
@@ -243,12 +243,10 @@ export default async function MarketingReportingPage({
 
           <div className="mt-6 grid gap-4 lg:grid-cols-3">
             <div className="border border-border bg-white p-5 shadow-sm lg:col-span-2" style={{ borderRadius: "12px" }}>
-              <div className="flex items-baseline justify-between">
+              <div>
                 <h2 className="text-xs font-semibold tracking-wider text-text-light uppercase">{scope === "all" ? "Revenue · all years" : `Revenue · ${selectedLabel}`}</h2>
-                <span className="text-sm font-semibold text-navy">
-                  {gbp(sale.revenue)}
-                  <span className="ml-1 text-xs font-normal text-text-light">{selectedLabel}</span>
-                </span>
+                <p className="mt-1 font-serif text-2xl font-bold leading-none text-navy">{gbp(sale.revenue)}</p>
+                <p className="mt-1 text-xs text-text-light">{scope === "all" ? "Lifetime, refunds excluded" : `Completed, processing and on-hold orders placed in ${scope}`}</p>
               </div>
               {scope === "all" ? <RevenueLine monthly={monthly} /> : (
               <div className="mt-4 space-y-2">
