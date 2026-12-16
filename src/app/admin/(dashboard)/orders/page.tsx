@@ -113,37 +113,32 @@ export default async function AdminOrdersPage({
         Paid orders ready to prepare. Pending Christmas pre-orders show here only if there are any.
       </p>
       <div className="mt-5 rounded-xl border border-border bg-white p-4 shadow-sm">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <div className="min-w-0">
-            <SortBar current={sort} tab={tab} />
-          </div>
-          <div className="border-t border-border pt-3 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <nav className="inline-flex w-fit rounded-lg border border-border bg-cream p-1" aria-label="Order views">
+            <Link
+              href={`/admin/orders${sort === "newest" ? "" : `?sort=${sort}`}`}
+              aria-current={!completedView ? "page" : undefined}
+              className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${!completedView ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
+            >
+              Open orders
+            </Link>
+            <Link
+              href={`/admin/orders?tab=completed${sort === "newest" ? "" : `&sort=${sort}`}`}
+              aria-current={completedView ? "page" : undefined}
+              className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${completedView ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
+            >
+              Completed
+            </Link>
+          </nav>
+          <div className="border-t border-border pt-3 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
             <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-light">Reopen an order</p>
             <ReopenOrder />
           </div>
         </div>
-      </div>
-      <nav className="mt-4 flex flex-wrap items-center gap-3" aria-label="Order views">
-        <div className="inline-flex rounded-lg border border-border bg-cream p-1">
-          <Link
-            href={`/admin/orders${sort === "newest" ? "" : `?sort=${sort}`}`}
-            aria-current={!completedView ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${!completedView ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
-          >
-            Open orders
-          </Link>
-          <Link
-            href={`/admin/orders?tab=completed${sort === "newest" ? "" : `&sort=${sort}`}`}
-            aria-current={completedView ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${completedView ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
-          >
-            Completed
-          </Link>
+        <div className="mt-4 border-t border-border pt-4">
+          <SortBar current={sort} tab={tab} />
         </div>
-        <p className="text-xs text-text-light">
-          Older orders are on the <strong>Completed</strong> tab, one tab per year.
-        </p>
-      </nav>
+      </div>
 
       <div className="mt-5 space-y-5">
         {/* Only shown when something is actually held, so the capture explanation never appears for nothing. */}
@@ -197,7 +192,7 @@ export default async function AdminOrdersPage({
               ))}
             </nav>
             <p className="mt-3 text-xs leading-relaxed text-text-light">
-              Completed and refunded orders placed in {year}. Orders from the old website and Christmas shop are kept as history only, with a note saying so.
+              Completed and refunded orders placed in {year}. Older orders are on the other year tabs above. Orders from the old website and Christmas shop are kept as history only, with a note saying so.
             </p>
             <Pagination page={completedPage.page} totalPages={completedPage.totalPages} tab="completed" sort={sort} year={year} />
             {completed.length === 0 ? (
