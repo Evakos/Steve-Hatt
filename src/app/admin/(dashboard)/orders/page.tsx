@@ -106,32 +106,39 @@ export default async function AdminOrdersPage({
   const confirming = session?.name || session?.email || "";
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-[1600px]">
       <MarkOrdersSeen />
       <h1 className="font-serif text-2xl font-bold text-navy">Orders</h1>
       <p className="mt-1 text-sm text-text-light">
         Paid orders ready to prepare. Pending Christmas pre-orders show here only if there are any.
       </p>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <SortBar current={sort} tab={tab} />
-        <ReopenOrder />
+      <div className="mt-5 rounded-xl border border-border bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+          <div className="min-w-0">
+            <SortBar current={sort} tab={tab} />
+          </div>
+          <div className="border-t border-border pt-3 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-light">Reopen an order</p>
+            <ReopenOrder />
+          </div>
+        </div>
       </div>
-      <nav className="mt-4 flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-lg border border-border bg-cream p-1" aria-label="Order views">
-        <Link
-          href={`/admin/orders${sort === "newest" ? "" : `?sort=${sort}`}`}
-          aria-current={!completedView ? "page" : undefined}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${!completedView ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
-        >
-          Open orders
-        </Link>
-        <Link
-          href={`/admin/orders?tab=completed${sort === "newest" ? "" : `&sort=${sort}`}`}
-          aria-current={completedView ? "page" : undefined}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${completedView ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
-        >
-          Completed
-        </Link>
+      <nav className="mt-4 flex flex-wrap items-center gap-3" aria-label="Order views">
+        <div className="inline-flex rounded-lg border border-border bg-cream p-1">
+          <Link
+            href={`/admin/orders${sort === "newest" ? "" : `?sort=${sort}`}`}
+            aria-current={!completedView ? "page" : undefined}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${!completedView ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
+          >
+            Open orders
+          </Link>
+          <Link
+            href={`/admin/orders?tab=completed${sort === "newest" ? "" : `&sort=${sort}`}`}
+            aria-current={completedView ? "page" : undefined}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${completedView ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
+          >
+            Completed
+          </Link>
         </div>
         <p className="text-xs text-text-light">
           Older orders are on the <strong>Completed</strong> tab, one tab per year.

@@ -22,11 +22,9 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   return (
     <div className="min-h-screen bg-cream lg:flex">
       <AdminSidebar role={session?.role} openOrders={openOrders} />
-      <main className="min-w-0 flex-1">
-        <div className="w-full px-4 pb-10 pt-20 sm:px-6 lg:px-8 lg:py-10">
-          <ClosingBanner />
-          {children}
-        </div>
+      <main className="min-w-0 flex-1 pt-14 lg:pt-0">
+        <ClosingBanner />
+        <div className="w-full px-4 pb-10 pt-6 sm:px-6 lg:px-8">{children}</div>
       </main>
     </div>
   );
