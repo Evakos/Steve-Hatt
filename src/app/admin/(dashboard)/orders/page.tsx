@@ -1,4 +1,4 @@
-import Link from "next/link";
+import PendingLink from "../pending-link";
 import { listPendingCaptureOrders, listProcessingOrders, listPendingPreOrders, listCompletedOrdersForYear } from "@/lib/woocommerce/orders";
 import type { WooOrder } from "@/lib/woocommerce/types";
 import CaptureOrderCard from "./capture-order-card";
@@ -57,18 +57,18 @@ function Pagination({ page, totalPages, tab, sort, year }: { page: number; total
     <nav className="mt-4 mb-1 flex flex-wrap items-center justify-between gap-3" aria-label="Order pages">
       <p className="text-xs font-medium text-text-light">Page {page} of {totalPages}</p>
       <div className="flex flex-wrap items-center gap-1.5">
-        {page > 1 && <Link href={pageHref(page - 1, tab, sort, year)} className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-navy hover:bg-cream">Previous</Link>}
+        {page > 1 && <PendingLink href={pageHref(page - 1, tab, sort, year)} className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-navy hover:bg-cream">Previous</PendingLink>}
         {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => (
-          <Link
+          <PendingLink
             key={number}
             href={pageHref(number, tab, sort, year)}
             aria-current={number === page ? "page" : undefined}
             className={`h-8 min-w-8 rounded-md border px-2 text-center text-sm font-medium leading-8 ${number === page ? "border-navy bg-navy text-white" : "border-border text-navy hover:bg-cream"}`}
           >
             {number}
-          </Link>
+          </PendingLink>
         ))}
-        {page < totalPages && <Link href={pageHref(page + 1, tab, sort, year)} className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-navy hover:bg-cream">Next</Link>}
+        {page < totalPages && <PendingLink href={pageHref(page + 1, tab, sort, year)} className="rounded-md border border-border px-2.5 py-1.5 text-sm font-medium text-navy hover:bg-cream">Next</PendingLink>}
       </div>
     </nav>
   );
@@ -171,14 +171,14 @@ export default async function AdminOrdersPage({
             <SectionHeading title={`Completed Orders, ${year}`} count={completedAll.length} />
             <nav className="mt-3 flex flex-wrap gap-1.5" aria-label="Order years">
               {orderYears().map((y) => (
-                <Link
+                <PendingLink
                   key={y}
                   href={pageHref(1, "completed", sort, y)}
                   aria-current={y === year ? "page" : undefined}
                   className={`rounded-md border px-3 py-1.5 text-sm font-medium ${y === year ? "border-navy bg-navy text-white" : "border-border text-navy hover:bg-cream"}`}
                 >
                   {y}
-                </Link>
+                </PendingLink>
               ))}
             </nav>
             <p className="mt-3 text-xs leading-relaxed text-text-light">

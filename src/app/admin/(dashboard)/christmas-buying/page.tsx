@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AlertCircle } from "lucide-react";
-import Link from "next/link";
+import PendingLink from "../pending-link";
 import { FIRST_ORDER_YEAR, listCompletedOrdersForYear, listPendingCaptureOrders, listProcessingOrders } from "@/lib/woocommerce/orders";
 import type { WooOrder } from "@/lib/woocommerce/types";
 
@@ -169,14 +169,14 @@ export default async function ChristmasBuyingPage({ searchParams }: { searchPara
 
       <nav className="mt-4 flex flex-wrap gap-1.5 print:hidden" aria-label="Christmas orders by year">
         {Array.from({ length: currentYear() - FIRST_ORDER_YEAR + 1 }, (_, index) => currentYear() - index).map((y) => (
-          <Link
+          <PendingLink
             key={y}
             href={yearHref(y)}
             aria-current={y === year ? "page" : undefined}
             className={`rounded-md border px-3 py-1.5 text-sm font-medium ${y === year ? "border-navy bg-navy text-white" : "border-border text-navy hover:bg-cream"}`}
           >
             {y}
-          </Link>
+          </PendingLink>
         ))}
       </nav>
 

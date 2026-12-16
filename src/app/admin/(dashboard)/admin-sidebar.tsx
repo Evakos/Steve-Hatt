@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import PendingLink from "./pending-link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -65,7 +65,7 @@ export default function AdminSidebar({ role, openOrders = 0 }: { role?: string; 
         const active = pathname === href || pathname.startsWith(`${href}/`);
         const showBadge = href === "/admin/orders" && openOrders > 0;
         return (
-          <Link
+          <PendingLink
             key={href}
             href={href}
             onClick={() => setOpen(false)}
@@ -85,7 +85,7 @@ export default function AdminSidebar({ role, openOrders = 0 }: { role?: string; 
                 {openOrders} New
               </span>
             )}
-          </Link>
+          </PendingLink>
         );
       })}
       <div className="mt-3 border-t border-white/10 pt-3">

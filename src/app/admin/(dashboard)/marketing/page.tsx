@@ -1,4 +1,4 @@
-import Link from "next/link";
+import PendingLink from "../pending-link";
 import { getResendContacts } from "@/lib/resend-contacts";
 import { FIRST_ORDER_YEAR, listOrdersForYear, monthlyRevenueSinceFirstYear } from "@/lib/woocommerce/orders";
 import type { WooOrder } from "@/lib/woocommerce/types";
@@ -134,20 +134,20 @@ export default async function MarketingReportingPage({
         </div>
         <div className="flex items-center gap-3">
           <nav className="inline-flex rounded-lg border border-border bg-cream p-1" aria-label="Marketing and reporting views">
-            <Link
+            <PendingLink
               href={tabHref("sales")}
               aria-current={tab === "sales" ? "page" : undefined}
               className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${tab === "sales" ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
             >
               Sales
-            </Link>
-            <Link
+            </PendingLink>
+            <PendingLink
               href={tabHref("audience")}
               aria-current={tab === "audience" ? "page" : undefined}
               className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${tab === "audience" ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
             >
               Audience
-            </Link>
+            </PendingLink>
           </nav>
           {tab === "audience" && (
             <a
@@ -165,22 +165,22 @@ export default async function MarketingReportingPage({
       {tab === "sales" && (
         <>
           <nav className="mt-4 flex flex-wrap gap-1.5" aria-label="Reporting period">
-            <Link
+            <PendingLink
               href="/admin/marketing?year=all"
               aria-current={scope === "all" ? "page" : undefined}
               className={`rounded-md border px-3 py-1.5 text-sm font-medium ${scope === "all" ? "border-navy bg-navy text-white" : "border-border text-navy hover:bg-cream"}`}
             >
               All
-            </Link>
+            </PendingLink>
             {YEARS.map((year) => (
-              <Link
+              <PendingLink
                 key={year}
                 href={scopeHref(year)}
                 aria-current={scope === year ? "page" : undefined}
                 className={`rounded-md border px-3 py-1.5 text-sm font-medium ${scope === year ? "border-navy bg-navy text-white" : "border-border text-navy hover:bg-cream"}`}
               >
                 {year}
-              </Link>
+              </PendingLink>
             ))}
           </nav>
           <p className="mt-3 text-xs text-text-light">
