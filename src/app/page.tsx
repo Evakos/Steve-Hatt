@@ -2,7 +2,8 @@ import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getAllProducts } from "@/lib/products";
-import { isChristmasShopActive, getLastOrderLabel, getChristmasDates, getDisabledSlots, getSlotsEnabled } from "@/lib/feature-flags";
+import { isChristmasShopActive, getLastOrderLabel, getLastOrderDate, getChristmasDates, getDisabledSlots, getSlotsEnabled } from "@/lib/feature-flags";
+import { formatClock, openingForDay, todayKey } from "@/lib/opening-hours";
 import { christmasFulfilmentPhrase, fulfilmentAction, lastDaySentence } from "@/lib/christmas-fulfilment";
 import { getUpcomingChristmasDates } from "@/lib/christmas-dates";
 import { Truck, Fish, Scaling, Leaf, Anchor, Recycle, ShoppingBag, Search, Snowflake, CalendarDays, CreditCard, type LucideIcon } from "lucide-react";
@@ -75,11 +76,12 @@ const CHRISTMAS_STEPS: { title: string; text: string; icon: LucideIcon; image?: 
 ];
 
 export default async function Home() {
-  const [products, christmasActive, googleReview, lastOrderLabel, christmasDates, openingHours, disabledSlots, slotsEnabled] = await Promise.all([
+  const [products, christmasActive, googleReview, lastOrderLabel, lastOrderDate, christmasDates, openingHours, disabledSlots, slotsEnabled] = await Promise.all([
     getAllProducts(),
     isChristmasShopActive(),
     getGoogleReviewData(),
     getLastOrderLabel(),
+    getLastOrderDate(),
     getChristmasDates(),
     getOpeningHours(),
     getDisabledSlots(),
@@ -87,7 +89,14 @@ export default async function Home() {
   ]);
   // What the Christmas days offer, from the settings: collection only once delivery is switched off on all of them.
   const fulfilment = christmasFulfilmentPhrase(christmasDates, disabledSlots);
-  const lastDay = lastDaySentence(lastOrderLabel);
+  const todayOpening = openingForDay(todayKey(), openingHours.days);
+  const lastOrderIsToday = !!lastOrderDate && lastOrderDate === todayKey();
+  const lastDayNote = lastOrderIsToday
+    ? todayOpening && !todayOpening.closed
+      ? `Last online orders today until midnight. Our shop closes at ${formatClock(todayOpening.closes)}.`
+      : "Last online orders today until midnight."
+    : "";
+  const lastDay = [lastDaySentence(lastOrderLabel), lastDayNote].filter(Boolean).join(" ");
   const todaysCatch = pickRandom(products, 6);
   // Curated festive picks for the Christmas section - only products whose slug is in the
   // shortlist above are shown (each still needs the christmas tag to be eligible to order).

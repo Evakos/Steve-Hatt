@@ -25,7 +25,7 @@ export default async function ClosingBanner() {
     message = <>The shop is marked as <strong>closed today</strong> in Messages &amp; Hours.</>;
   } else if (isLastOrderDay) {
     Icon = ShoppingBag;
-    message = <><strong>Today is the last day for Christmas orders.</strong> The shop is due to close at <strong>{formatClock(opening.closes)}</strong>.</>;
+    message = <><strong>Today is the last day for Christmas orders.</strong> Online ordering closes at <strong>midnight</strong>. The shop itself closes at <strong>{formatClock(opening.closes)}</strong>.</>;
   } else {
     message = <>The shop is due to close today at <strong>{formatClock(opening.closes)}</strong>.</>;
   }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getBannerText, getClosedMessage, getDayNotes, getOpeningDays } from "@/lib/site-settings";
-import { isChristmasShopActive, getChristmasPremiumPercent, getChristmasUseDepositFlow, areOnlineOrdersClosed, getDisabledSlots, getSlotsEnabled, getLastOrderLabel, getChristmasDates, getClosingLabel, getReopenLabel, getOrdersReopenDate } from "@/lib/feature-flags";
+import { isChristmasShopActive, getChristmasPremiumPercent, getChristmasUseDepositFlow, areOnlineOrdersClosed, getDisabledSlots, getSlotsEnabled, getLastOrderLabel, getLastOrderDate, getChristmasDates, getClosingLabel, getReopenLabel, getOrdersReopenDate } from "@/lib/feature-flags";
 
 /** Public, unauthenticated - just exposes whether Christmas ordering is on (and its current
  * payment model), same as the server-rendered check on the homepage/shop page, but callable
@@ -19,5 +19,5 @@ export async function GET(request: NextRequest) {
   ]);
   // ordersClosed: the Christmas break (after 17th December until the new year) - the whole shop
   // stops taking online orders, not just the Christmas range.
-  return NextResponse.json({ active, premiumPercent, useDepositFlow, disabledSlots, slotsEnabled, lastOrderLabel: await getLastOrderLabel(), christmasDates: await getChristmasDates(), closingLabel: await getClosingLabel(), bannerText: await getBannerText(), closedMessage: await getClosedMessage(), dayNotes: await getDayNotes(), openingDays: await getOpeningDays(), reopenLabel: await getReopenLabel(), reopenDate: await getOrdersReopenDate(), ordersClosed: preview || (await areOnlineOrdersClosed()), preview });
+  return NextResponse.json({ active, premiumPercent, useDepositFlow, disabledSlots, slotsEnabled, lastOrderLabel: await getLastOrderLabel(), lastOrderDate: await getLastOrderDate(), christmasDates: await getChristmasDates(), closingLabel: await getClosingLabel(), bannerText: await getBannerText(), closedMessage: await getClosedMessage(), dayNotes: await getDayNotes(), openingDays: await getOpeningDays(), reopenLabel: await getReopenLabel(), reopenDate: await getOrdersReopenDate(), ordersClosed: preview || (await areOnlineOrdersClosed()), preview });
 }
