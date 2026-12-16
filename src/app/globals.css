@@ -45,7 +45,7 @@
 
 /* Admin order grid. Written as explicit ascending media queries on purpose: a Tailwind variant
  * ladder (xl/2xl/min-[...]) mis-ordered in the output CSS and capped the grid at 4 columns. This
- * steps 1→2→3→4→5→6 as the screen widens, up to 6 across on very large/4K displays. */
+ * steps 1→2→3→4 as the screen widens, four across on desktop. */
 .orders-grid {
   display: grid;
   gap: 0.75rem;
@@ -57,8 +57,8 @@
 @media (min-width: 1024px) {
   .orders-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (min-width: 1536px) {
-  .orders-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (min-width: 1440px) {
+  .orders-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 html {

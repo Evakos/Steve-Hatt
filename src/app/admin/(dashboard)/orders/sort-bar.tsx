@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { SORT_OPTIONS, type SortId } from "./order-sort";
 
-/** Sort pill with immediate click feedback (spinner while the navigation is in flight). */
+/** Sort tab with immediate click feedback (spinner while the navigation is in flight). */
 function SortPill({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   const { pending } = useLinkStatus();
   return (
@@ -16,7 +16,7 @@ function SortPill({ href, active, children }: { href: string; active: boolean; c
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
         active ? "bg-navy text-white" : "border border-border bg-white text-navy hover:bg-cream"
       } ${pending ? "opacity-70" : ""}`}
-      style={{ borderRadius: "999px" }}
+      style={{ borderRadius: 0 }}
     >
       {pending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
       {children}

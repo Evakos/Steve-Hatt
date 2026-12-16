@@ -236,10 +236,10 @@ export default function AdminGuidePage() {
             Use the <strong className="text-navy">Sort by</strong> buttons at the top to reorder the tiles:
           </p>
           <ul className="list-disc space-y-1 pl-5">
-            <li>Oldest first (the default) or Newest first.</li>
-            <li>Delivery or collection date, soonest first.</li>
+            <li>Oldest First (the default) or Newest First.</li>
+            <li>Delivery or Collection Date, soonest first.</li>
             <li>Customer A to Z.</li>
-            <li>Delivery first, Collection first, or Christmas first.</li>
+            <li>Delivery First, Collection First, or Christmas First.</li>
           </ul>
           <p>
             Each tile also shows a <strong className="text-navy">Placed</strong> date so you can see when the order was created. Pending Christmas pre-orders appear in their own read-only section at the bottom, only when there are any. <strong className="text-navy">View website</strong> in the left-hand menu (or the Steve Hatt name above it) opens the shop&apos;s front page in a new tab. The left-hand menu also has a <strong className="text-navy">WordPress Admin</strong> link that opens the WordPress dashboard. The red <strong className="text-navy">Sign out</strong> button is at the bottom of the menu.

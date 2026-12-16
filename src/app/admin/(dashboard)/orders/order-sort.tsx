@@ -3,13 +3,13 @@ import { orderMeta } from "./order-parts";
 /** Sort options for the order grid. The chosen one lives in the URL (?sort=...), so it survives a
  * refresh and needs no client-side code. */
 export const SORT_OPTIONS = [
-  { id: "oldest", label: "Oldest first" },
-  { id: "newest", label: "Newest first" },
-  { id: "date", label: "Delivery or collection date" },
+  { id: "oldest", label: "Oldest First" },
+  { id: "newest", label: "Newest First" },
+  { id: "date", label: "Delivery or Collection Date" },
   { id: "name", label: "Customer A to Z" },
-  { id: "delivery", label: "Delivery first" },
-  { id: "collection", label: "Collection first" },
-  { id: "christmas", label: "Christmas first" },
+  { id: "delivery", label: "Delivery First" },
+  { id: "collection", label: "Collection First" },
+  { id: "christmas", label: "Christmas First" },
 ] as const;
 
 export type SortId = (typeof SORT_OPTIONS)[number]["id"];
