@@ -16,7 +16,7 @@ function SortPill({ href, active, children }: { href: string; active: boolean; c
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${
         active ? "bg-navy text-white" : "border border-border bg-white text-navy hover:bg-cream"
       } ${pending ? "opacity-70" : ""}`}
-      style={{ borderRadius: 0 }}
+      style={{ borderRadius: "6px" }}
     >
       {pending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
       {children}
