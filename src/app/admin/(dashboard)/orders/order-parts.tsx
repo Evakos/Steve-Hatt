@@ -84,6 +84,9 @@ export function OrderTop({ order }: { order: WooOrder }) {
       <div className="flex items-start justify-between gap-2 px-3 pt-2">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-text-light">Order #{order.number}</p>
+          {String(order.id) !== String(order.number) && !importedOrderLabel(order) && (
+            <p className="text-[10px] text-text-light">Web ref {order.id}</p>
+          )}
           <p className="text-sm font-semibold leading-tight text-navy">{name || "No name"}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">

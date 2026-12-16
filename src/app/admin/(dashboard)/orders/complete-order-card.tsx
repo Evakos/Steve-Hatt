@@ -126,6 +126,7 @@ export default function CompleteOrderCard({ order, canRefund = false, confirming
 
   <div class="order-info">
     <div><span class="label">Order #</span> <span class="value">${order.number}</span></div>
+    ${String(order.id) !== String(order.number) ? `<div><span class="label">Web ref</span> <span class="value">${order.id}</span></div>` : ""}
     <div><span class="label">Date</span> <span class="value">${dateCreated}</span></div>
     <div><span class="label">Status</span> <span class="value">${order.status}</span></div>
   </div>

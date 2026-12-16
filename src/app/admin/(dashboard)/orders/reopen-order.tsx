@@ -13,8 +13,8 @@ export function ReopenOrder() {
 
   async function run(e: React.FormEvent) {
     e.preventDefault();
-    const id = Number(num);
-    if (!id) {
+    const orderNumber = num.trim();
+    if (!/^\d+$/.test(orderNumber)) {
       setMsg("Enter an order number");
       return;
     }
@@ -24,11 +24,11 @@ export function ReopenOrder() {
       const res = await fetch("/api/admin/reopen", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId: id }),
+        body: JSON.stringify({ orderNumber }),
       });
       const data = await res.json();
       if (res.ok) {
-        setMsg(`Order #${data.number ?? id} reopened to processing.`);
+        setMsg(`Order #${data.number ?? orderNumber} reopened to processing.`);
         setNum("");
         router.refresh();
       } else {
