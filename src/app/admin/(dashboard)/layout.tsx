@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { isStaffAuthenticated, getAdminSession } from "@/lib/staff-auth";
 import AdminSidebar from "./admin-sidebar";
+import ClosingBanner from "./closing-banner";
 import { countOpenOrders } from "@/lib/woocommerce/orders";
 import { getOrdersLastSeen } from "@/lib/admin-seen";
 
@@ -16,13 +17,16 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   }
   const session = await getAdminSession();
   const lastSeen = session?.email ? await getOrdersLastSeen(session.email) : null;
-  const openOrders = await countOpenOrders(lastSeen ?? Date.now() - 24 * 60 * 60 * 1000);
+  const openOrders = await countOpenOrders(lastSeen);
 
   return (
     <div className="min-h-screen bg-cream lg:flex">
       <AdminSidebar role={session?.role} openOrders={openOrders} />
       <main className="min-w-0 flex-1">
-        <div className="w-full px-4 pb-10 pt-20 sm:px-6 lg:px-8 lg:py-10">{children}</div>
+        <div className="w-full px-4 pb-10 pt-20 sm:px-6 lg:px-8 lg:py-10">
+          <ClosingBanner />
+          {children}
+        </div>
       </main>
     </div>
   );

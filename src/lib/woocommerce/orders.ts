@@ -167,13 +167,14 @@ export async function listCompletedOrdersForYear(year: number): Promise<WooOrder
 /** Cheap count of orders waiting to be prepared, optionally only those placed after `since` (epoch ms).
  * Reads only the X-WP-Total header with per_page=1. Cached for 30 seconds so admin navigations
  * don't hammer WooCommerce, but the badge still reflects reality within half a minute. */
-export async function countOpenOrders(since?: number): Promise<number> {
+export async function countOpenOrders(since?: number | null): Promise<number> {
+  const sinceMs = since ?? Date.now() - 24 * 60 * 60 * 1000;
   try {
     const { total } = await wooFetchPage<WooOrder[]>("orders", {
       searchParams: {
         status: "processing",
         per_page: 1,
-        ...(since ? { after: new Date(since).toISOString() } : {}),
+        after: new Date(sinceMs).toISOString(),
       },
       next: { revalidate: 30 },
     });

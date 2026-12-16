@@ -62,6 +62,20 @@ export function collectionTimeFor(dateKey: string, days: readonly OpeningDay[]):
   return usual ? `${formatClock(usual.opens)}-${formatClock(usual.closes)}` : null;
 }
 
+/** Opening hours for a specific date: the listed day if there is one, otherwise the usual weekday hours.
+ * Returns null when the date is closed (Sundays and Mondays, or a day marked closed). */
+export function openingForDay(dateKey: string, days: readonly OpeningDay[]): { date: string; closed: boolean; opens: string; closes: string } | null {
+  const listed = days.find((d) => d.date === dateKey);
+  if (listed) return listed;
+  const usual = usualHoursFor(dateKey);
+  return usual ? { date: dateKey, closed: false, opens: usual.opens, closes: usual.closes } : null;
+}
+
+/** Today's date as YYYY-MM-DD in Europe/London, whatever timezone the server runs in. */
+export function todayKey(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
 /** The occasion a date is known for, if any, e.g. "Christmas Eve". */
 export function occasionName(dateKey: string): string | null {
   const names: Record<string, string> = {
