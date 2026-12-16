@@ -7,6 +7,7 @@ import { parseSort, sortOrders } from "./order-sort";
 import { SortBar } from "./sort-bar";
 import { getAdminSession } from "@/lib/staff-auth";
 import { ReopenOrder } from "./reopen-order";
+import OrderTabs from "./order-tabs";
 import PreOrderStatusCard from "./preorder-status-card";
 import MarkOrdersSeen from "./mark-orders-seen";
 
@@ -114,22 +115,11 @@ export default async function AdminOrdersPage({
       </p>
       <div className="mt-5 rounded-xl border border-border bg-white p-4 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <nav className="inline-flex w-fit rounded-lg border border-border bg-cream p-1" aria-label="Order views">
-            <Link
-              href={`/admin/orders${sort === "newest" ? "" : `?sort=${sort}`}`}
-              aria-current={!completedView ? "page" : undefined}
-              className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${!completedView ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
-            >
-              Open orders
-            </Link>
-            <Link
-              href={`/admin/orders?tab=completed${sort === "newest" ? "" : `&sort=${sort}`}`}
-              aria-current={completedView ? "page" : undefined}
-              className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${completedView ? "bg-navy text-white" : "text-navy hover:bg-white"}`}
-            >
-              Completed
-            </Link>
-          </nav>
+          <OrderTabs
+            active={completedView ? "completed" : "open"}
+            openHref={`/admin/orders${sort === "newest" ? "" : `?sort=${sort}`}`}
+            completedHref={`/admin/orders?tab=completed${sort === "newest" ? "" : `&sort=${sort}`}`}
+          />
           <div className="border-t border-border pt-3 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
             <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-light">Reopen an order</p>
             <ReopenOrder />
