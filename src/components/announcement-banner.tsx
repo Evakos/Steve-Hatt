@@ -124,7 +124,7 @@ export default function AnnouncementBanner({
   const todayOpening = lastOrderIsToday ? openingForDay(todayKey(), openingDays) : null;
   const lastDayNote = lastOrderIsToday
     ? todayOpening && !todayOpening.closed
-      ? `Last online orders today until midnight. Our shop closes at ${formatClock(todayOpening.closes)}.`
+      ? `Last online orders today until midnight. Our physical shop closes at ${formatClock(todayOpening.closes)}.`
       : "Last online orders today until midnight."
     : null;
 

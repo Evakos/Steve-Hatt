@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Download } from "lucide-react";
 import PendingLink from "../pending-link";
-import { FIRST_ORDER_YEAR, listCompletedOrdersForYear, listPendingCaptureOrders, listProcessingOrders } from "@/lib/woocommerce/orders";
-import type { WooOrder } from "@/lib/woocommerce/types";
+import { FIRST_ORDER_YEAR } from "@/lib/woocommerce/orders";
+import { currentYear, loadChristmasBuyingList, parseYear } from "@/lib/christmas-buying";
 
 export const dynamic = "force-dynamic";
 
@@ -10,149 +10,15 @@ export const metadata: Metadata = {
   title: "Christmas Buying List",
 };
 
-function currentYear() {
-  return new Date().getFullYear();
-}
-
-function parseYear(raw: string | string[] | undefined): number {
-  const value = Number.parseInt((Array.isArray(raw) ? raw[0] : raw) ?? "", 10);
-  return value >= FIRST_ORDER_YEAR && value <= currentYear() ? value : currentYear();
-}
-
 function yearHref(year: number): string {
   return year === currentYear() ? "/admin/christmas-buying" : `/admin/christmas-buying?year=${year}`;
 }
 
-function isChristmasCompleted(order: WooOrder): boolean {
-  return order.status === "completed" && isChristmas(order);
-}
-
-type Line = WooOrder["line_items"][number];
-
-type BuyingRow = {
-  key: string;
-  product: string;
-  preparation: string;
-  specification: string;
-  quantity: number;
-  estimatedKg: number;
-  weightLines: number;
-  value: number;
-  orders: Set<string>;
-};
-
 const money = (value: number) => `£${value.toFixed(2)}`;
-
-function metaValue(order: WooOrder, key: string): string {
-  const value = order.meta_data.find((item) => item.key === key)?.value;
-  return value == null ? "" : String(value);
-}
-
-function lineMeta(line: Line, key: string): string {
-  const value = line.meta_data.find((item) => item.key === key)?.value;
-  return value == null ? "" : String(value);
-}
-
-function isChristmas(order: WooOrder): boolean {
-  return metaValue(order, "_checkout_is_christmas") === "true";
-}
-
-function humaniseKey(key: string): string {
-  return key
-    .replace(/[-_]+/g, " ")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function lineSpecification(line: Line): string {
-  return line.meta_data
-    .filter((item) => {
-      const key = item.key.toLowerCase();
-      return (
-        !key.startsWith("_") &&
-        item.key !== "Preparation" &&
-        item.key !== "Unit price applied" &&
-        item.key !== "Weight (estimated)"
-      );
-    })
-    .map((item) => `${humaniseKey(item.key)}: ${String(item.value)}`)
-    .join(" · ");
-}
-
-function parseWeightKg(value: string): number | null {
-  const match = value.match(/[\d.]+/);
-  if (!match) return null;
-  const kg = Number(match[0]);
-  return Number.isFinite(kg) ? kg : null;
-}
-
-function parsePrice(value: string): number {
-  const n = Number(String(value).replace(/[^0-9.-]/g, ""));
-  return Number.isFinite(n) ? n : 0;
-}
-
-function buildRows(orders: WooOrder[]): BuyingRow[] {
-  const rows = new Map<string, BuyingRow>();
-
-  for (const order of orders) {
-    for (const line of order.line_items) {
-      const preparation = lineMeta(line, "Preparation").trim();
-      const specification = lineSpecification(line).trim();
-      const key = [line.name.trim().toLowerCase(), preparation.toLowerCase(), specification.toLowerCase()].join("|");
-      const row = rows.get(key) ?? {
-        key,
-        product: line.name,
-        preparation,
-        specification,
-        quantity: 0,
-        estimatedKg: 0,
-        weightLines: 0,
-        value: 0,
-        orders: new Set<string>(),
-      };
-
-      row.quantity += Number(line.quantity) || 0;
-      row.value += parsePrice(String(line.total));
-      row.orders.add(order.number);
-
-      const weight = parseWeightKg(lineMeta(line, "Weight (estimated)"));
-      if (weight !== null) {
-        row.estimatedKg += weight * (Number(line.quantity) || 0);
-        row.weightLines += 1;
-      }
-
-      rows.set(key, row);
-    }
-  }
-
-  return [...rows.values()].sort((a, b) =>
-    a.product.localeCompare(b.product, "en-GB", { sensitivity: "base" }) ||
-    a.preparation.localeCompare(b.preparation) ||
-    a.specification.localeCompare(b.specification)
-  );
-}
 
 export default async function ChristmasBuyingPage({ searchParams }: { searchParams: Promise<{ year?: string | string[] }> }) {
   const year = parseYear((await searchParams).year);
-  const current = year === currentYear();
-  let orders: WooOrder[] = [];
-  let loadError: string | null = null;
-
-  try {
-    if (current) {
-      const [processing, pendingCapture] = await Promise.all([listProcessingOrders(), listPendingCaptureOrders()]);
-      orders = [...processing, ...pendingCapture].filter(isChristmas);
-    } else {
-      orders = (await listCompletedOrdersForYear(year)).filter(isChristmasCompleted);
-    }
-  } catch (error) {
-    loadError = error instanceof Error ? error.message : "Could not load orders from WooCommerce.";
-  }
-
-  const rows = buildRows(orders);
-  const totalUnits = rows.reduce((sum, row) => sum + row.quantity, 0);
-  const totalEstimatedKg = rows.reduce((sum, row) => sum + row.estimatedKg, 0);
-  const totalValue = rows.reduce((sum, row) => sum + row.value, 0);
+  const { current, rows, orderCount, totalUnits, totalEstimatedKg, totalValue, loadError } = await loadChristmasBuyingList(year);
 
   return (
     <div className="print:p-0">
@@ -165,6 +31,16 @@ export default async function ChristmasBuyingPage({ searchParams }: { searchPara
               : `Completed Christmas orders from ${year}. Kept for reference and comparison; these orders have already been fulfilled.`}
           </p>
         </div>
+        {!loadError && (
+          <a
+            href={`/api/admin/christmas-buying/pdf?year=${year}`}
+            className="inline-flex items-center gap-2 bg-navy px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-navy/90"
+            style={{ borderRadius: "6px" }}
+          >
+            <Download className="h-4 w-4" />
+            Download PDF
+          </a>
+        )}
       </div>
 
       <nav className="mt-4 flex flex-wrap gap-1.5 print:hidden" aria-label="Christmas orders by year">
@@ -192,7 +68,7 @@ export default async function ChristmasBuyingPage({ searchParams }: { searchPara
         <>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 print:mt-3 print:grid-cols-4">
             {[
-              ["Chri\u200bstmas orders", orders.length.toLocaleString("en-GB")],
+              ["Chri\u200bstmas orders", orderCount.toLocaleString("en-GB")],
               ["Total units", totalUnits.toLocaleString("en-GB")],
               ["Estimated weight", totalEstimatedKg > 0 ? `${totalEstimatedKg.toFixed(1)} kg` : "-"],
               ["Ordered value", money(totalValue)],

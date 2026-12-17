@@ -1,16 +1,19 @@
 import { Clock, Store, ShoppingBag } from "lucide-react";
 import { getOpeningDays } from "@/lib/site-settings";
-import { getLastOrderDate } from "@/lib/feature-flags";
+import { areOnlineOrdersClosed, getLastOrderDate, getReopenLabel } from "@/lib/feature-flags";
 import { formatClock, openingForDay, todayKey } from "@/lib/opening-hours";
 
 /**
- * Red bar at the top of the admin: today's closing time, and whether today is the last day
- * for Christmas orders. Built from the same settings the shop and checkout use.
+ * Red bar at the top of the admin: today's closing time, whether today is the last day
+ * for Christmas orders, and whether online ordering is closed for the Christmas break.
+ * Built from the same settings the shop and checkout use.
  */
 export default async function ClosingBanner() {
-  const [days, lastOrderDate] = await Promise.all([
+  const [days, lastOrderDate, onlineClosed, reopenLabel] = await Promise.all([
     getOpeningDays().catch(() => []),
     getLastOrderDate().catch(() => ""),
+    areOnlineOrdersClosed().catch(() => false),
+    getReopenLabel().catch(() => null),
   ]);
 
   const today = todayKey();
@@ -20,12 +23,26 @@ export default async function ClosingBanner() {
 
   let message: React.ReactNode;
   let Icon = Clock;
-  if (closed) {
+  if (onlineClosed) {
+    Icon = ShoppingBag;
+    const reopen = reopenLabel ? <> until <strong>{reopenLabel}</strong></> : null;
+    message = closed ? (
+      <>
+        The shop is now <strong>closed for online orders</strong>
+        {reopen}, and marked as <strong>closed today</strong> in Messages &amp; Hours.
+      </>
+    ) : (
+      <>
+        The shop is now <strong>closed for online orders</strong>
+        {reopen}. The physical shop closes today at <strong>{formatClock(opening.closes)}</strong>.
+      </>
+    );
+  } else if (closed) {
     Icon = Store;
     message = <>The shop is marked as <strong>closed today</strong> in Messages &amp; Hours.</>;
   } else if (isLastOrderDay) {
     Icon = ShoppingBag;
-    message = <><strong>Today is the last day for Christmas orders.</strong> Online ordering closes at <strong>midnight</strong>. The shop itself closes at <strong>{formatClock(opening.closes)}</strong>.</>;
+    message = <><strong>Today is the last day for Christmas orders.</strong> Online ordering closes at <strong>midnight</strong>. The physical shop closes at <strong>{formatClock(opening.closes)}</strong>.</>;
   } else {
     message = <>The shop is due to close today at <strong>{formatClock(opening.closes)}</strong>.</>;
   }

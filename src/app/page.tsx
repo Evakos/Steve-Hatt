@@ -93,7 +93,7 @@ export default async function Home() {
   const lastOrderIsToday = !!lastOrderDate && lastOrderDate === todayKey();
   const lastDayNote = lastOrderIsToday
     ? todayOpening && !todayOpening.closed
-      ? `Last online orders today until midnight. Our shop closes at ${formatClock(todayOpening.closes)}.`
+      ? `Last online orders today until midnight. Our physical shop closes at ${formatClock(todayOpening.closes)}.`
       : "Last online orders today until midnight."
     : "";
   const lastDay = [lastDaySentence(lastOrderLabel), lastDayNote].filter(Boolean).join(" ");
