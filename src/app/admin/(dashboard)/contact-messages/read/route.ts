@@ -7,5 +7,5 @@ export async function POST(request: Request) {
   if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
   await markContactRead(id);
-  return NextResponse.redirect(new URL("/admin/contact-messages", request.url));
+  return NextResponse.redirect(new URL(`/admin/contact-messages?id=${encodeURIComponent(id)}`, request.url));
 }
