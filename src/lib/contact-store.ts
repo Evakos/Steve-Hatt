@@ -44,3 +44,15 @@ export async function deleteContactMessage(id: string): Promise<void> {
   const updated = messages.filter((m) => m.id !== id);
   await kv.set(KEY, updated);
 }
+/** Set or correct the sender's email address on a saved contact message. */
+export async function updateContactMessageEmail(id: string, email: string): Promise<boolean> {
+  const messages = await getContactMessages();
+  let found = false;
+  const updated = messages.map((m) => {
+    if (m.id !== id) return m;
+    found = true;
+    return { ...m, email };
+  });
+  if (found) await kv.set(KEY, updated);
+  return found;
+}
