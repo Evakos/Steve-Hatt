@@ -97,7 +97,7 @@ export async function settleAwaitingOrder(order: WooOrder, expectedTotal: number
     };
   }
 
-  await updateWooOrder(order.id, {
+  const updated = await updateWooOrder(order.id, {
     status: "processing",
     set_paid: true,
     transaction_id: outcome.transactionId,
@@ -109,6 +109,12 @@ export async function settleAwaitingOrder(order: WooOrder, expectedTotal: number
     ],
   });
 
+  // The shop order number is assigned when the order is paid (the WordPress order-number plugin),
+  // so the copy fetched while the order was awaiting payment still carries the WooCommerce ID.
+  // Use the updated order's number everywhere the customer or staff see it, so the confirmation,
+  // email, packing slip and admin all show the one shop number the shop's own list has.
+  const paid = String(updated.number) === String(updated.id) ? await getWooOrder(order.id).catch(() => updated) : updated;
+
   // A failed email shouldn't undo a payment that has already been taken.
   try {
     const checkout = checkoutRequestSchema.parse(JSON.parse(readMeta(order, "_checkout_request")));
@@ -116,7 +122,7 @@ export async function settleAwaitingOrder(order: WooOrder, expectedTotal: number
     await sendOrderConfirmation({
       to: checkout.customer.email,
       customerName: checkout.customer.firstName,
-      orderNumber: order.number,
+      orderNumber: paid.number,
       repriced,
       slotLabel: checkout.fulfilment.slot.label,
       fulfilmentType: checkout.fulfilment.type,
@@ -124,7 +130,7 @@ export async function settleAwaitingOrder(order: WooOrder, expectedTotal: number
     });
     await sendAdminNewOrderNotification({
       ...adminDeliveryFields(checkout),
-      orderNumber: order.number,
+      orderNumber: paid.number,
       customerName: `${checkout.customer.firstName} ${checkout.customer.lastName}`,
       customerEmail: checkout.customer.email,
       repriced,
@@ -136,5 +142,5 @@ export async function settleAwaitingOrder(order: WooOrder, expectedTotal: number
     console.error(`[pay360] order ${order.id} is paid but its confirmation emails failed`, err);
   }
 
-  return { status: "paid", orderId: order.id, orderNumber: order.number, estimatedTotal: expectedTotal };
+  return { status: "paid", orderId: order.id, orderNumber: paid.number, estimatedTotal: expectedTotal };
 }
