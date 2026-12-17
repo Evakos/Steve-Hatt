@@ -51,19 +51,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Security check failed. Please try again." }, { status: 400 });
   }
 
+  // Save first so every contact message is always captured in the admin list, even if the
+  // notification email has a hiccup. The email is a convenience on top of the list, not the record.
+  let saved = false;
+  try {
+    await saveContactMessage({
+      name: parsed.data.name,
+      email: parsed.data.email,
+      message: parsed.data.message,
+      marketingOptIn: parsed.data.marketingOptIn ?? false,
+    });
+    saved = true;
+  } catch (err) {
+    console.error("Failed to save contact form message", err);
+  }
+
   try {
     await sendContactMessage(parsed.data);
   } catch (err) {
     console.error("Failed to send contact form message", err);
-    return NextResponse.json({ error: "Something went wrong sending your message. Please try again or call the shop." }, { status: 500 });
+    if (!saved) {
+      return NextResponse.json({ error: "Something went wrong sending your message. Please try again or call the shop." }, { status: 500 });
+    }
   }
-
-  await saveContactMessage({
-    name: parsed.data.name,
-    email: parsed.data.email,
-    message: parsed.data.message,
-    marketingOptIn: parsed.data.marketingOptIn ?? false,
-  });
 
   return NextResponse.json({ status: "sent" });
 }
