@@ -15,6 +15,24 @@ function money(v: string): number {
 }
 const gbp = (n: number) => `£${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+type ChristmasYoyRow = { year: number; orders: number; revenue: number; revenuePct: number | null; ordersPct: number | null };
+
+/** Christmas totals per year with the change against the previous year on record. */
+function christmasYoy(christmas: { year: number; orders: number; revenue: number }[]): ChristmasYoyRow[] {
+  const sorted = [...christmas].sort((a, b) => a.year - b.year);
+  return sorted.map((entry, i) => {
+    const prev = sorted[i - 1];
+    return {
+      ...entry,
+      revenuePct: prev && prev.revenue > 0 ? ((entry.revenue - prev.revenue) / prev.revenue) * 100 : null,
+      ordersPct: prev && prev.orders > 0 ? ((entry.orders - prev.orders) / prev.orders) * 100 : null,
+    };
+  });
+}
+
+const pct = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
+const pctClass = (value: number | null) => (value === null ? "text-text-light" : value >= 0 ? "text-teal" : "text-lobster");
+
 type Scope = number | "all";
 type Tab = "sales" | "audience";
 
@@ -116,6 +134,8 @@ export default async function MarketingReportingPage({
   const bestChristmas = [...monthly.christmas].sort((a, b) => b.revenue - a.revenue)[0] ?? null;
   const christmasOrdersAllTime = monthly.christmas.reduce((sum, c) => sum + c.orders, 0);
   const christmasRevenueAllTime = monthly.christmas.reduce((sum, c) => sum + c.revenue, 0);
+  const christmasRows = christmasYoy(monthly.christmas);
+  const latestChristmas = christmasRows[christmasRows.length - 1] ?? null;
 
   const selectedMonths = scope === "all" ? months : months.filter((m) => m.year === scope);
   const saleBuckets = selectedMonths.map((m) => ({ label: m.label, revenue: m.revenue }));
@@ -209,6 +229,49 @@ export default async function MarketingReportingPage({
           <p className="mt-2 text-xs text-text-light">
             Christmas orders (flagged as Christmas, including the old Christmas shop): {christmasOrdersAllTime.toLocaleString("en-GB")} orders · {gbp(christmasRevenueAllTime)} all time.
           </p>
+
+          {christmasRows.length > 0 && (
+            <div className="mt-4 border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "12px" }}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-xs font-semibold tracking-wider text-text-light uppercase">Christmas orders · year on year</h2>
+                {latestChristmas && latestChristmas.revenuePct !== null && (
+                  <p className="text-xs text-text-light">
+                    {latestChristmas.year} vs previous year:{" "}
+                    <strong className={pctClass(latestChristmas.revenuePct)}>{pct(latestChristmas.revenuePct)} revenue</strong>
+                    {latestChristmas.ordersPct !== null && (
+                      <>
+                        {" "}· <strong className={pctClass(latestChristmas.ordersPct)}>{pct(latestChristmas.ordersPct)}</strong> orders
+                      </>
+                    )}
+                  </p>
+                )}
+              </div>
+              <div className="mt-3 overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-left text-[11px] font-semibold tracking-wide text-text-light uppercase">
+                      <th className="py-2 pr-4">Year</th>
+                      <th className="py-2 pr-4 text-right">Christmas orders</th>
+                      <th className="py-2 pr-4 text-right">Revenue</th>
+                      <th className="py-2 pr-4 text-right">Revenue YoY</th>
+                      <th className="py-2 text-right">Orders YoY</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {christmasRows.map((row) => (
+                      <tr key={row.year}>
+                        <td className="py-2 pr-4 font-medium text-navy">{row.year}</td>
+                        <td className="py-2 pr-4 text-right tabular-nums text-navy">{row.orders.toLocaleString("en-GB")}</td>
+                        <td className="py-2 pr-4 text-right tabular-nums text-navy">{gbp(row.revenue)}</td>
+                        <td className={`py-2 pr-4 text-right font-semibold tabular-nums ${pctClass(row.revenuePct)}`}>{row.revenuePct === null ? "—" : pct(row.revenuePct)}</td>
+                        <td className={`py-2 text-right font-semibold tabular-nums ${pctClass(row.ordersPct)}`}>{row.ordersPct === null ? "—" : pct(row.ordersPct)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           <div className="mt-6 grid gap-4 lg:grid-cols-3">
             <div className="border border-border bg-white p-5 shadow-sm lg:col-span-2" style={{ borderRadius: "12px" }}>
