@@ -15,7 +15,7 @@ function money(v: string): number {
 }
 const gbp = (n: number) => `£${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-type ChristmasYoyRow = { year: number; orders: number; revenue: number; revenuePct: number | null; ordersPct: number | null };
+type ChristmasYoyRow = { year: number; orders: number; revenue: number; prevYear: number | null; revenuePct: number | null; ordersPct: number | null };
 
 /** Christmas totals per year with the change against the previous year on record. */
 function christmasYoy(christmas: { year: number; orders: number; revenue: number }[]): ChristmasYoyRow[] {
@@ -24,6 +24,7 @@ function christmasYoy(christmas: { year: number; orders: number; revenue: number
     const prev = sorted[i - 1];
     return {
       ...entry,
+      prevYear: prev ? prev.year : null,
       revenuePct: prev && prev.revenue > 0 ? ((entry.revenue - prev.revenue) / prev.revenue) * 100 : null,
       ordersPct: prev && prev.orders > 0 ? ((entry.orders - prev.orders) / prev.orders) * 100 : null,
     };
@@ -136,6 +137,17 @@ export default async function MarketingReportingPage({
   const christmasRevenueAllTime = monthly.christmas.reduce((sum, c) => sum + c.revenue, 0);
   const christmasRows = christmasYoy(monthly.christmas);
   const latestChristmas = christmasRows[christmasRows.length - 1] ?? null;
+  const bestChristmasRow = bestChristmas ? christmasRows.find((row) => row.year === bestChristmas.year) ?? null : null;
+  const bestChristmasNote =
+    bestChristmas && bestChristmasRow
+      ? `${gbp(bestChristmas.revenue)} · ${bestChristmas.orders} orders${
+          bestChristmasRow.revenuePct !== null
+            ? ` · ${pct(bestChristmasRow.revenuePct)} revenue${bestChristmasRow.prevYear ? ` vs ${bestChristmasRow.prevYear}` : ""}`
+            : ""
+        }`
+      : bestChristmas
+        ? `${gbp(bestChristmas.revenue)} · ${bestChristmas.orders} orders`
+        : "No Christmas orders yet";
 
   const selectedMonths = scope === "all" ? months : months.filter((m) => m.year === scope);
   const saleBuckets = selectedMonths.map((m) => ({ label: m.label, revenue: m.revenue }));
@@ -224,7 +236,7 @@ export default async function MarketingReportingPage({
             <StatTile label="Lifetime orders" value={lifetimeOrders.toLocaleString("en-GB")} note="all years, paid orders" icon={TrendingUp} />
             <StatTile label="Lifetime order value" value={gbp(lifetimeRevenue)} note="all years, paid orders" icon={TrendingUp} />
             <StatTile label="Best year" value={bestYear ? String(bestYear.year) : "-"} note={bestYear ? gbp(bestYear.gross) : ""} icon={TrendingUp} />
-            <StatTile label="Best Christmas" value={bestChristmas ? String(bestChristmas.year) : "-"} note={bestChristmas ? `${gbp(bestChristmas.revenue)} · ${bestChristmas.orders} orders` : "No Christmas orders yet"} icon={TrendingUp} />
+            <StatTile label="Best Christmas" value={bestChristmas ? String(bestChristmas.year) : "-"} note={bestChristmasNote} icon={TrendingUp} />
           </div>
           <p className="mt-2 text-xs text-text-light">
             Christmas orders (flagged as Christmas, including the old Christmas shop): {christmasOrdersAllTime.toLocaleString("en-GB")} orders · {gbp(christmasRevenueAllTime)} all time.
