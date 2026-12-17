@@ -1,5 +1,4 @@
 import PendingLink from "../pending-link";
-import type { ReactNode } from "react";
 import { getResendContacts } from "@/lib/resend-contacts";
 import { FIRST_ORDER_YEAR, listOrdersForYear, monthlyRevenueSinceFirstYear } from "@/lib/woocommerce/orders";
 import type { WooOrder } from "@/lib/woocommerce/types";
@@ -16,18 +15,9 @@ function money(v: string): number {
 }
 const gbp = (n: number) => `£${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-type ChristmasYoyRow = {
-  year: number;
-  orders: number;
-  revenue: number;
-  prevYear: number | null;
-  prevOrders: number | null;
-  prevRevenue: number | null;
-  revenuePct: number | null;
-  ordersPct: number | null;
-};
+type ChristmasYoyRow = { year: number; orders: number; revenue: number; prevYear: number | null; revenuePct: number | null };
 
-/** Christmas totals per year with the change against the previous year on record. */
+/** Christmas totals per year with the revenue change against the previous year on record. */
 function christmasYoy(christmas: { year: number; orders: number; revenue: number }[]): ChristmasYoyRow[] {
   const sorted = [...christmas].sort((a, b) => a.year - b.year);
   return sorted.map((entry, i) => {
@@ -35,16 +25,12 @@ function christmasYoy(christmas: { year: number; orders: number; revenue: number
     return {
       ...entry,
       prevYear: prev ? prev.year : null,
-      prevOrders: prev ? prev.orders : null,
-      prevRevenue: prev ? prev.revenue : null,
       revenuePct: prev && prev.revenue > 0 ? ((entry.revenue - prev.revenue) / prev.revenue) * 100 : null,
-      ordersPct: prev && prev.orders > 0 ? ((entry.orders - prev.orders) / prev.orders) * 100 : null,
     };
   });
 }
 
 const pct = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
-const pctClass = (value: number | null) => (value === null ? "text-text-light" : value >= 0 ? "text-teal" : "text-lobster");
 
 type Scope = number | "all";
 type Tab = "sales" | "audience";
@@ -66,21 +52,9 @@ const scopeHref = (s: Scope) =>
 
 const tabHref = (t: Tab) => (t === "sales" ? "/admin/marketing" : "/admin/marketing?tab=audience");
 
-function StatTile({
-  label,
-  value,
-  note,
-  icon: Icon,
-  expand,
-}: {
-  label: string;
-  value: string;
-  note: string;
-  icon: typeof Mail;
-  expand?: { hint: string; content: ReactNode };
-}) {
-  const body = (
-    <>
+function StatTile({ label, value, note, icon: Icon }: { label: string; value: string; note: string; icon: typeof Mail }) {
+  return (
+    <div className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "12px" }}>
       <div className="flex items-center gap-2 text-text-light">
         <Icon className="h-4 w-4" />
         <span className="text-xs font-semibold tracking-wider uppercase">{label}</span>
@@ -89,23 +63,7 @@ function StatTile({
         <p className="font-serif text-3xl font-bold text-navy">{value}</p>
       </div>
       <p className="mt-1 text-xs text-text-light">{note}</p>
-    </>
-  );
-  if (!expand) {
-    return (
-      <div className="border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "12px" }}>
-        {body}
-      </div>
-    );
-  }
-  return (
-    <details className="group border border-border bg-white p-5 shadow-sm" style={{ borderRadius: "12px" }}>
-      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-        {body}
-        <span className="mt-2 inline-block text-[11px] font-semibold text-navy underline decoration-dotted underline-offset-2">{expand.hint}</span>
-      </summary>
-      <div className="mt-3 border-t border-border pt-3 text-xs text-text-light">{expand.content}</div>
-    </details>
+    </div>
   );
 }
 
@@ -177,6 +135,12 @@ export default async function MarketingReportingPage({
   const christmasRevenueAllTime = monthly.christmas.reduce((sum, c) => sum + c.revenue, 0);
   const christmasRows = christmasYoy(monthly.christmas);
   const bestChristmasRow = bestChristmas ? christmasRows.find((row) => row.year === bestChristmas.year) ?? null : null;
+  const bestChristmasNote =
+    bestChristmas && bestChristmasRow && bestChristmasRow.revenuePct !== null && bestChristmasRow.prevYear !== null
+      ? `${gbp(bestChristmas.revenue)} · ${bestChristmas.orders} orders · ${pct(bestChristmasRow.revenuePct)} revenue vs ${bestChristmasRow.prevYear}`
+      : bestChristmas
+        ? `${gbp(bestChristmas.revenue)} · ${bestChristmas.orders} orders`
+        : "No Christmas orders yet";
 
   const selectedMonths = scope === "all" ? months : months.filter((m) => m.year === scope);
   const saleBuckets = selectedMonths.map((m) => ({ label: m.label, revenue: m.revenue }));
@@ -265,41 +229,7 @@ export default async function MarketingReportingPage({
             <StatTile label="Lifetime orders" value={lifetimeOrders.toLocaleString("en-GB")} note="all years, paid orders" icon={TrendingUp} />
             <StatTile label="Lifetime order value" value={gbp(lifetimeRevenue)} note="all years, paid orders" icon={TrendingUp} />
             <StatTile label="Best year" value={bestYear ? String(bestYear.year) : "-"} note={bestYear ? gbp(bestYear.gross) : ""} icon={TrendingUp} />
-            {bestChristmas && bestChristmasRow && bestChristmasRow.revenuePct !== null && bestChristmasRow.prevYear !== null && bestChristmasRow.prevRevenue !== null && bestChristmasRow.prevOrders !== null ? (
-              <StatTile
-                label="Best Christmas"
-                value={String(bestChristmas.year)}
-                note={`${gbp(bestChristmas.revenue)} · ${bestChristmas.orders} orders`}
-                icon={TrendingUp}
-                expand={{
-                  hint: "Click for year-on-year increase",
-                  content: (
-                    <>
-                      <p className="text-sm font-semibold text-navy">
-                        Revenue <span className={pctClass(bestChristmasRow.revenuePct)}>{pct(bestChristmasRow.revenuePct)}</span> vs {bestChristmasRow.prevYear}
-                      </p>
-                      <p className="mt-1">
-                        {bestChristmasRow.year}: {gbp(bestChristmasRow.revenue)} · {bestChristmasRow.orders} orders
-                        <br />
-                        {bestChristmasRow.prevYear}: {gbp(bestChristmasRow.prevRevenue)} · {bestChristmasRow.prevOrders} orders
-                      </p>
-                      {bestChristmasRow.ordersPct !== null && (
-                        <p className="mt-1">
-                          Orders <span className={pctClass(bestChristmasRow.ordersPct)}>{pct(bestChristmasRow.ordersPct)}</span> vs {bestChristmasRow.prevYear}
-                        </p>
-                      )}
-                    </>
-                  ),
-                }}
-              />
-            ) : (
-              <StatTile
-                label="Best Christmas"
-                value={bestChristmas ? String(bestChristmas.year) : "-"}
-                note={bestChristmas ? `${gbp(bestChristmas.revenue)} · ${bestChristmas.orders} orders` : "No Christmas orders yet"}
-                icon={TrendingUp}
-              />
-            )}
+            <StatTile label="Best Christmas" value={bestChristmas ? String(bestChristmas.year) : "-"} note={bestChristmasNote} icon={TrendingUp} />
           </div>
           <p className="mt-2 text-xs text-text-light">
             Christmas orders (flagged as Christmas, including the old Christmas shop): {christmasOrdersAllTime.toLocaleString("en-GB")} orders · {gbp(christmasRevenueAllTime)} all time.
