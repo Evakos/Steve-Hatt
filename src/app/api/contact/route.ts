@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sendContactMessage } from "@/lib/email/send-contact-message";
 import { saveContactMessage } from "@/lib/contact-store";
+import { addMarketingContact } from "@/lib/marketing-list";
+import { addResendContact } from "@/lib/resend-contacts";
 
 const contactSchema = z.object({
   name: z.string().min(1),
@@ -64,6 +66,11 @@ export async function POST(request: Request) {
     saved = true;
   } catch (err) {
     console.error("Failed to save contact form message", err);
+  }
+
+  if (parsed.data.marketingOptIn) {
+    await addMarketingContact(parsed.data.email, "contact").catch(() => {});
+    await addResendContact(parsed.data.email, { firstName: parsed.data.name.split(/\s+/)[0] }).catch(() => {});
   }
 
   try {

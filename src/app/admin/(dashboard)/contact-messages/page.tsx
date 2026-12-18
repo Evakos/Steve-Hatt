@@ -91,7 +91,10 @@ export default async function ContactMessagesPage({ searchParams }: { searchPara
                     ) : (
                       <span className="text-xs text-text-light">No email address recorded</span>
                     )}
-                    <p className="mt-1 text-xs text-text-light">{formatDate(selected.createdAt)}</p>
+                    <p className="mt-1 text-xs text-text-light">
+                      {formatDate(selected.createdAt)}
+                      {selected.marketingOptIn && " · Opted in to marketing"}
+                    </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {!selected.read && (

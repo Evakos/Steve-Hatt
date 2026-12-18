@@ -3,7 +3,7 @@ import AnnouncementBanner from "@/components/announcement-banner";
 import Footer from "@/components/footer";
 import ContactForm from "@/components/contact-form";
 import InnerPageHero from "@/components/inner-page-hero";
-import { Phone, MapPin, Mail } from "lucide-react";
+import { Phone, MapPin } from "lucide-react";
 import Script from "next/script";
 
 export const metadata = {
@@ -55,12 +55,6 @@ export default function ContactPage() {
                   <MapPin className="mt-0.5 shrink-0 h-5 w-5 text-teal" aria-hidden />
                   <a href="https://maps.google.com/?q=88+Essex+Road,+Islington,+London+N1+8LU" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-navy">
                     88 Essex Road, Islington, London N1 8LU
-                  </a>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Mail className="mt-0.5 shrink-0 h-5 w-5 text-teal" aria-hidden />
-                  <a href="mailto:hello@stevehattfishmongers.co.uk" className="transition-colors hover:text-navy">
-                    hello@stevehattfishmongers.co.uk
                   </a>
                 </div>
               </div>
